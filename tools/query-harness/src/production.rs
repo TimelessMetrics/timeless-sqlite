@@ -698,24 +698,31 @@ fn flush(client: &Client, target: Target) -> Result<Value> {
     .map(|value| value.0)
 }
 
+/// The engine keeps one value for a series and a second, the last written.
+/// Every ordinal of a second is a series of its own, so that each record
+/// admitted is a point stored and the durable count can be exact.
 fn metrics_body(start: u64, count: usize) -> Vec<u8> {
-    let mut grouped: [Vec<(f64, u64)>; 4] = std::array::from_fn(|_| Vec::new());
+    let mut grouped: BTreeMap<u64, Vec<(f64, u64)>> = BTreeMap::new();
     for ordinal in start..start + count as u64 {
-        grouped[ordinal as usize % 4].push((
-            ordinal as f64 + 0.5,
-            base_milliseconds() + ordinal * 1_000 / ORDINALS_PER_SECOND,
-        ));
+        grouped
+            .entry(ordinal % ORDINALS_PER_SECOND)
+            .or_default()
+            .push((
+                ordinal as f64 + 0.5,
+                base_milliseconds() + ordinal * 1_000 / ORDINALS_PER_SECOND,
+            ));
     }
     let mut output = String::new();
-    for (host, points) in grouped.into_iter().enumerate() {
-        if points.is_empty() {
-            continue;
-        }
+    for (lane, points) in grouped {
         let values = points.iter().map(|point| point.0).collect::<Vec<_>>();
         let timestamps = points.iter().map(|point| point.1).collect::<Vec<_>>();
         output.push_str(
             &serde_json::to_string(&json!({
-                "metric": {"__name__": "release_gate_metric", "host": format!("host-{host}")},
+                "metric": {
+                    "__name__": "release_gate_metric",
+                    "host": format!("host-{}", lane % 4),
+                    "worker": format!("worker-{}", lane / 4),
+                },
                 "values": values,
                 "timestamps": timestamps,
             }))
@@ -1011,7 +1018,7 @@ fn semantic_oracle(client: &Client, target: Target) -> Result<()> {
         Signal::Metrics => {
             let base = base_seconds();
             let path = format!(
-                "/api/v1/export?metric=release_gate_metric&host=host-0&from={base}&to={base}"
+                "/api/v1/export?metric=release_gate_metric&host=host-0&worker=worker-0&from={base}&to={base}"
             );
             let result = require_status(
                 http_request(
@@ -2387,7 +2394,7 @@ mod tests {
     #[test]
     fn fixtures_preserve_batch_counts_and_sentinels() {
         let metrics = String::from_utf8(metrics_body(0, 64)).unwrap();
-        assert_eq!(metrics.lines().count(), 4);
+        assert_eq!(metrics.lines().count(), 64);
         assert!(metrics.contains("release_gate_metric"));
         // The base is dynamic (most recent UTC midnight — see base_seconds);
         // ordinal 0 must land exactly on it.

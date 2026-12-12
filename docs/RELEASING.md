@@ -44,14 +44,22 @@ than the exact tree being tagged verifies nothing.
    then `-- contracts`, `-- oracle validate`, and `-- docs` (after both
    release extensions have been built separately). The docs gate executes
    the onboarding SQL and verifies its results after cold reopen.
-8. **Everything above runs locally, in one pass, without pausing between
+8. **Production fault gate**, against separately built release extension and
+   server binaries:
+   `cargo build --release -p timeless-ext --locked`,
+   `cargo build --release --workspace --manifest-path servers/Cargo.toml --locked`,
+   then
+   `cargo run --release --manifest-path tools/query-harness/Cargo.toml --locked -- production --mode short --duration-seconds 120 --output /tmp/timeless-production-short.json`.
+   Its metrics fixture went stale when 0.10.0 made same-second writes
+   last-write-wins, and nobody noticed because this list did not run it.
+9. **Everything above runs locally, in one pass, without pausing between
    steps.** The dispatchable CI workflows re-run the same binaries on
    slower shared runners and have produced false failures from timing
    flakes; they earn their keep on changes that skipped the local stack,
    not as a ritual after ones that ran it. CI's unique job is the
    three-platform artifact build, and the tag triggers that automatically.
-9. **Changelog**: a dated section for the release under the versioning
-   policy at the top of `CHANGELOG.md`; update the `release-target` comment.
+10. **Changelog**: a dated section for the release under the versioning
+    policy at the top of `CHANGELOG.md`; update the `release-target` comment.
 
 Only then: tag from `main`, push the tag, watch `Release artifacts` to
 completion, and verify the GitHub release carries all three native archives
