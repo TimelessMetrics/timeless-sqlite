@@ -1,7 +1,7 @@
 # Release validation: 0.8.11
 
 Date: 2026-10-08 UTC. Release source:
-[`ad521c07d67438812f07e4acdd8805f2f5e0f6b1`](https://github.com/awksedgreep/timeless-libsql/commit/ad521c07d67438812f07e4acdd8805f2f5e0f6b1).
+[`ad521c07d67438812f07e4acdd8805f2f5e0f6b1`](https://github.com/TimelessMetrics/timeless-sqlite/commit/ad521c07d67438812f07e4acdd8805f2f5e0f6b1).
 
 Both workspaces were bumped to `0.8.11`, path-package lock entries were
 refreshed without dependency upgrades, and the changelog and compatibility
@@ -61,10 +61,10 @@ were unchanged.
 
 ## Publication and downloaded binaries
 
-[`v0.8.11` was published](https://github.com/awksedgreep/timeless-libsql/releases/tag/v0.8.11)
+[`v0.8.11` was published](https://github.com/TimelessMetrics/timeless-sqlite/releases/tag/v0.8.11)
 on 2026-10-08 at 01:11:56 UTC. `main` was pushed before the annotated tag,
 which resolves to the release source above. The
-[tag-triggered artifact workflow](https://github.com/awksedgreep/timeless-libsql/actions/runs/37711076332)
+[tag-triggered artifact workflow](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/37711076332)
 passed all three native builds, checksum verification, and publication.
 
 All four permanent assets were downloaded after publication. Every archive

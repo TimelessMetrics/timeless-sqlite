@@ -2813,7 +2813,7 @@ fn tests() { let _ = name("TEST_ONLY"); let _ = "TIMELESS_TEST_ONLY"; }
   "fixed_files": [
     "install.sh",
     "uninstall.sh",
-    "licenses/timeless-libsql-MIT.txt",
+    "licenses/timeless-sqlite-MIT.txt",
     "SBOM.spdx.json",
     "THIRD_PARTY_LICENSES.txt",
     "artifact-manifest.json",
@@ -2843,7 +2843,7 @@ fn tests() { let _ = name("TEST_ONLY"); let _ = "TIMELESS_TEST_ONLY"; }
 | `lib/libtimeless_ext.so` or `lib/libtimeless_ext.dylib` | extension |
 | `install.sh` | installer |
 | `uninstall.sh` | remover |
-| `licenses/timeless-libsql-MIT.txt` | license |
+| `licenses/timeless-sqlite-MIT.txt` | license |
 | `SBOM.spdx.json` | sbom |
 | `THIRD_PARTY_LICENSES.txt` | notices |
 | `artifact-manifest.json` | manifest |

@@ -1,11 +1,11 @@
 # Log scan and series-discovery fixes — 2026-09-30
 
 Source `69fcf2f488e783bf0a622b57b04a6d1994719d47` addresses the rowset
-materialization problem in [#77](https://github.com/awksedgreep/timeless-libsql/issues/77),
+materialization problem in [#77](https://github.com/TimelessMetrics/timeless-sqlite/issues/77),
 adds exact time-window series discovery for
-[#88](https://github.com/awksedgreep/timeless-libsql/issues/88), and restores
+[#88](https://github.com/TimelessMetrics/timeless-sqlite/issues/88), and restores
 bounded log paging with strict timestamp bounds for
-[#89](https://github.com/awksedgreep/timeless-libsql/issues/89).
+[#89](https://github.com/TimelessMetrics/timeless-sqlite/issues/89).
 
 ## Behavior and compatibility
 

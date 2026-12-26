@@ -1,7 +1,7 @@
 # LogsQL feature matrix
 
 This living matrix maps VictoriaLogs **LogsQL** constructs onto
-`timeless-libsql`. The filename retains the common `LOGSQL` spelling, while
+`timeless-sqlite`. The filename retains the common `LOGSQL` spelling, while
 the language name follows upstream. See
 [Query feature maps](QUERY_FEATURES.md) for ownership and completion rules.
 
@@ -10,7 +10,7 @@ are recorded in [Query semantic oracles](QUERY_ORACLES.md). The language
 snapshot is the current
 [VictoriaLogs LogsQL reference](https://docs.victoriametrics.com/victorialogs/logsql/).
 The previous Timeless compatibility oracle is
-[`TimelessLogs.LogsQL`](https://github.com/awksedgreep/timeless_logs/blob/main/lib/timeless_logs/logsql.ex)
+[`TimelessLogs.LogsQL`](https://github.com/TimelessMetrics/timeless_logs/blob/main/lib/timeless_logs/logsql.ex)
 and its tests. That parser was intentionally DDNet-oriented rather than complete
 LogsQL, but its supported syntax must not disappear in the Rust path.
 
@@ -1422,7 +1422,7 @@ response-completeness metadata.
 
 ## Higher-order library boundary
 
-These features intentionally stay above `timeless-libsql`:
+These features intentionally stay above `timeless-sqlite`:
 
 | concern | owner |
 |---|---|

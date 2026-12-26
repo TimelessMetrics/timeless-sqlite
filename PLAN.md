@@ -1,4 +1,4 @@
-# Historical design plan: timeless-libsql hero POC
+# Historical design plan: timeless-sqlite hero POC
 
 <!-- document-status: historical-design -->
 
@@ -992,7 +992,7 @@ time meaningfully — extraction and vtab boilerplate parallelize well.
 
 ## Open questions (decide during, not before)
 
-- Crate/repo name: `timeless-libsql`? `timeless-sqlite`? (artifact name
+- Crate/repo name: `timeless-sqlite`? `timeless-sqlite`? (artifact name
   `libtimeless_metrics.so` either way)
 - timestamps: engine uses unix seconds; keep for POC, but batch format v1
   probably wants ms/ns flag for logs/traces later

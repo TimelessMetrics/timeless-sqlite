@@ -7,7 +7,7 @@ Outcome: pass
 
 Session 2 added immutable, bounded legacy readers and restartable candidate
 writers for metrics, logs, and traces. Migration writes exclusively through
-the public `timeless-libsql` virtual tables and maintenance commands. It does
+the public `timeless-sqlite` virtual tables and maintenance commands. It does
 not select a production store, rename data, delete data, or run during
 startup; those ownership and cutover responsibilities remain Session 3.
 
@@ -164,7 +164,7 @@ TIMELESS_EXT_PATH="$PWD/../target/release/libtimeless_ext.so" \
   cargo test -p timeless-traces-api
 
 cd timeless_metrics
-TIMELESS_EXT_PATH="../timeless-libsql/target/release/libtimeless_ext.so" mix test
+TIMELESS_EXT_PATH="../timeless-sqlite/target/release/libtimeless_ext.so" mix test
 
 cd timeless_logs && mix test
 cd timeless_traces && mix test

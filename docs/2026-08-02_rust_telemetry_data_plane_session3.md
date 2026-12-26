@@ -146,7 +146,7 @@ Passing gates:
 
 ```bash
 cd timeless_metrics
-TIMELESS_EXT_PATH=../timeless-libsql/target/release/libtimeless_ext.so mix test
+TIMELESS_EXT_PATH=../timeless-sqlite/target/release/libtimeless_ext.so mix test
 mix format --check-formatted
 mix compile --warnings-as-errors
 

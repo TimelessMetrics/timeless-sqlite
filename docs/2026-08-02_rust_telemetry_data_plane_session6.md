@@ -17,11 +17,11 @@ The implementation heads exercised by the final drill were:
 
 | repository | commit |
 |---|---|
-| `timeless-libsql` artifact/data-plane implementation | `a59c1928f024cbdfda8dbb9a92f568114cef750c` |
+| `timeless-sqlite` artifact/data-plane implementation | `a59c1928f024cbdfda8dbb9a92f568114cef750c` |
 | `timeless_ui` owner preflight and backup clients | `adb84149a87c5ee5f0fd83f3d192fc08fa9fe3c8` |
 | `timeless_stack` coordinator/package/operations | `c224936f3658905aeb02fa61a2bbb7487ee0dcf4` |
 
-Stack pins the full `timeless-libsql` implementation hash in
+Stack pins the full `timeless-sqlite` implementation hash in
 `telemetry-data-plane.lock`; its container workflow resolves that hash and
 embeds the same commit into the extension and all three binaries.
 

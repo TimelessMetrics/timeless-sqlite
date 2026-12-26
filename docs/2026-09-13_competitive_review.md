@@ -17,7 +17,7 @@ speed advantage or complete upstream language compatibility.
 - Timeless metrics/logs suites: **457 passed, zero failed or ignored**, with the
   real release extension and the ignored integration tests explicitly included.
 - Benchmark harness: **64 tests passed**, strict Clippy passed for all targets.
-- [Query documentation CI](https://github.com/awksedgreep/timeless-libsql/actions/runs/34788711136)
+- [Query documentation CI](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/34788711136)
   **passed** on `7f27d891349c2236e9f3b83320255a53f13cc4c1`, including the harness,
   matrix/oracle validators, and executable onboarding SQL on Linux.
 - Competitive captures: **four complete runs, 6,800 measured requests**. Every

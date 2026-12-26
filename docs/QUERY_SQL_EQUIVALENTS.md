@@ -283,7 +283,7 @@ Core SQLite and libSQL expose no portable xxHash64 scalar, and an expression
 assembled from signed SQL integers cannot preserve the required unsigned
 wrapping arithmetic honestly. An application may register its own xxHash64
 UDF and apply it to bounded public `logs` rows, but that is not a
-`timeless-libsql` public SQL contract. The Rust logs API performs the bounded
+`timeless-sqlite` public SQL contract. The Rust logs API performs the bounded
 row-local transform after the already-required public scan and decode. Exact
 evidence must demonstrate a material avoidable storage or row-crossing cost
 before this project adds an extension scalar solely for this pipe.
@@ -307,7 +307,7 @@ separators. Core SQLite/libSQL has no portable Unicode general-category
 predicate that can reproduce this split, and a recursive ASCII CTE would
 silently change non-ASCII results. An application can register its own
 tokenizer UDF and apply it to bounded public `logs` rows, but that UDF is not a
-`timeless-libsql` public contract. The Rust logs API performs the bounded
+`timeless-sqlite` public contract. The Rust logs API performs the bounded
 row-local transform after the required public scan and decode. Exact-build
 `QSF-227` shows equal block, decode, payload, sort, limit, and public-row work
 versus the control; the measured tokenization, JSON allocation, and response

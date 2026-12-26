@@ -54,7 +54,7 @@ which P0 compatibility behaviors must be restored, but their silent-ignore
 behavior is explicitly excluded: malformed and unsupported syntax must fail.
 
 An oracle result is evidence, not a substitute for a Timeless regression. Each
-shipped row must exercise the real `timeless-libsql` extension and compare the
+shipped row must exercise the real `timeless-sqlite` extension and compare the
 applicable values, timestamps, labels or fields, types, ordering, result type,
 and error classification. An upstream bug or intentional divergence is pinned
 as a fixture and explained in the matrix row.

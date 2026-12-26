@@ -1,6 +1,6 @@
 # PromQL feature matrix
 
-This living matrix defines PromQL work that belongs in `timeless-libsql`.
+This living matrix defines PromQL work that belongs in `timeless-sqlite`.
 It separates public storage/query primitives (`EXT`/`SQL`) from PromQL
 language behavior in the Rust metrics API (`API`) and application behavior in
 higher-order libraries (`LIB`). See [Query feature maps](QUERY_FEATURES.md)
@@ -13,7 +13,7 @@ snapshot is
 [operators](https://prometheus.io/docs/prometheus/latest/querying/operators/),
 and [functions](https://prometheus.io/docs/prometheus/latest/querying/functions/).
 The established Elixir oracle is
-[`TimelessMetrics.PromQL`](https://github.com/awksedgreep/timeless_metrics/blob/main/lib/timeless_metrics/promql.ex)
+[`TimelessMetrics.PromQL`](https://github.com/TimelessMetrics/timeless_metrics/blob/main/lib/timeless_metrics/promql.ex)
 plus its `promql_conformance_test.exs` and VictoriaMetrics differential corpus.
 
 The current Rust server supports the rows marked `shipped` below. Nothing else
@@ -343,7 +343,7 @@ source/oracle disposition: `QSF-260`.
 ## Higher-order library boundary
 
 The following are important metrics features, but they are not PromQL
-expression/storage work in `timeless-libsql`:
+expression/storage work in `timeless-sqlite`:
 
 | concern | owner |
 |---|---|

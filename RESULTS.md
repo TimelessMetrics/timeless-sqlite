@@ -1,4 +1,4 @@
-# Historical benchmark archive: timeless-libsql hero POC
+# Historical benchmark archive: timeless-sqlite hero POC
 
 <!-- document-status: historical-benchmark -->
 

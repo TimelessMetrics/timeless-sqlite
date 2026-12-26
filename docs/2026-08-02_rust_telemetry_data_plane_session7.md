@@ -6,7 +6,7 @@ Branch: `release/rust-telemetry-data-plane` in every affected repository
 ## Outcome
 
 Session 7 adds a completion-aware production gate around the three real
-signal-specific Rust binaries and the real `timeless-libsql` extension. It
+signal-specific Rust binaries and the real `timeless-sqlite` extension. It
 drives public HTTP writes and reads, measures only work acknowledged by a
 durable barrier, reopens every database cold, and rejects empty query shapes,
 partial responses, count drift, queue residue, excessive WAL/RSS, or failed

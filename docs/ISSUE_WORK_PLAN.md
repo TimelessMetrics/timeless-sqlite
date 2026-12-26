@@ -11,16 +11,16 @@ Statuses: `pending`, `in progress`, `externally pending`, `done`, `deferred`.
 
 | Order | Issue | Priority | Status | Exit condition |
 |---:|---|---|---|---|
-| -1 | [#56](https://github.com/awksedgreep/timeless-libsql/issues/56) dbhealth-only view over unregistered `timeless_series` | P0 | done | `register_dbhealth` registers the `timeless_series` TVF; the embedded unit test and the standalone dbhealth gate prove the companion views resolve and `RENAME COLUMN`/`DROP COLUMN`/`RENAME TO` succeed on fresh and reopened databases. Post the evidence to the issue and close it. |
-| 0 | [#50](https://github.com/awksedgreep/timeless-libsql/issues/50) metrics discovery writer-gate exhaustion | P0 | externally pending | Deploy a build containing `ef81a38` to the affected environment; observe at least one active scheduled sweep; record `compact_step_max_ns`, `api_read_errors`, discovery behavior, ingestion accounting, and container health; then close the issue. |
-| 1 | [#51](https://github.com/awksedgreep/timeless-libsql/issues/51) LogsQL opaque internal errors | P0 | externally pending | The repository fix and local real-extension verification are complete. Re-run the reported requests against the affected deployment, retain the server-side detail for any remaining `query_execution` fault, and close when production behavior is confirmed. |
-| 2 | [#49](https://github.com/awksedgreep/timeless-libsql/issues/49) LogsQL cancellation-counter flake | P1 | done | The `replace`/`replace_regexp` cancellation regression now reaches reader-owned work before asserting the counter; 20 consecutive focused runs and all 93 logs real-extension tests pass. |
-| 3 | [#48](https://github.com/awksedgreep/timeless-libsql/issues/48) WriterGate pointer ABA | P1 | done | Writer/read ownership now uses a generation-stamped connection identity; the synthetic pointer-reuse regression proves the later connection cannot re-enter, read through, or release the leaked holder. |
-| 4 | [#46](https://github.com/awksedgreep/timeless-libsql/issues/46) remaining API consistency | P1 | externally pending | Repository work is complete: native JSON error contract v1 is implemented and tested without changing Prometheus/MetricsQL, Jaeger, OTLP, or Victoria-compatible ingest shapes. Post the reconciliation evidence to the issue and close it. |
-| 5 | [#52](https://github.com/awksedgreep/timeless-libsql/issues/52) metrics size-tiered compaction | P2 | externally pending | Repository work is complete: the planner, hard source-work budgets, phase counters, correctness fixtures, full gates, and production-shaped release curve are recorded. Post the evidence to the issue and close it. |
-| 6 | [#55](https://github.com/awksedgreep/timeless-libsql/issues/55) OTel exporter health | P3 | done | Exporter state, drops, failures, queue pressure, safe configuration, auth/TLS, and bounded outage behavior are observable and tested; post the evidence to the issue and close it. |
-| 7 | [#53](https://github.com/awksedgreep/timeless-libsql/issues/53) logs/traces maintenance spans | P3 | done | One `timeless.<signal>.optimize` span per sweep on the shared bounded exporter; the traces self-export recursion guard is a real-extension test. Post the evidence to the issue and close it. |
-| 8 | [#54](https://github.com/awksedgreep/timeless-libsql/issues/54) request and contention tracing | P3 | in progress | Sampled, redacted, cardinality-bounded request spans with `traceparent` propagation, auth-boundary and exclusion tests, and a measured unsampled path are on `main`. Remaining: per-request storage-contention attributes (admission, queue, writer-gate waits, retries) and a release-build load measurement. |
+| -1 | [#56](https://github.com/TimelessMetrics/timeless-sqlite/issues/56) dbhealth-only view over unregistered `timeless_series` | P0 | done | `register_dbhealth` registers the `timeless_series` TVF; the embedded unit test and the standalone dbhealth gate prove the companion views resolve and `RENAME COLUMN`/`DROP COLUMN`/`RENAME TO` succeed on fresh and reopened databases. Post the evidence to the issue and close it. |
+| 0 | [#50](https://github.com/TimelessMetrics/timeless-sqlite/issues/50) metrics discovery writer-gate exhaustion | P0 | externally pending | Deploy a build containing `ef81a38` to the affected environment; observe at least one active scheduled sweep; record `compact_step_max_ns`, `api_read_errors`, discovery behavior, ingestion accounting, and container health; then close the issue. |
+| 1 | [#51](https://github.com/TimelessMetrics/timeless-sqlite/issues/51) LogsQL opaque internal errors | P0 | externally pending | The repository fix and local real-extension verification are complete. Re-run the reported requests against the affected deployment, retain the server-side detail for any remaining `query_execution` fault, and close when production behavior is confirmed. |
+| 2 | [#49](https://github.com/TimelessMetrics/timeless-sqlite/issues/49) LogsQL cancellation-counter flake | P1 | done | The `replace`/`replace_regexp` cancellation regression now reaches reader-owned work before asserting the counter; 20 consecutive focused runs and all 93 logs real-extension tests pass. |
+| 3 | [#48](https://github.com/TimelessMetrics/timeless-sqlite/issues/48) WriterGate pointer ABA | P1 | done | Writer/read ownership now uses a generation-stamped connection identity; the synthetic pointer-reuse regression proves the later connection cannot re-enter, read through, or release the leaked holder. |
+| 4 | [#46](https://github.com/TimelessMetrics/timeless-sqlite/issues/46) remaining API consistency | P1 | externally pending | Repository work is complete: native JSON error contract v1 is implemented and tested without changing Prometheus/MetricsQL, Jaeger, OTLP, or Victoria-compatible ingest shapes. Post the reconciliation evidence to the issue and close it. |
+| 5 | [#52](https://github.com/TimelessMetrics/timeless-sqlite/issues/52) metrics size-tiered compaction | P2 | externally pending | Repository work is complete: the planner, hard source-work budgets, phase counters, correctness fixtures, full gates, and production-shaped release curve are recorded. Post the evidence to the issue and close it. |
+| 6 | [#55](https://github.com/TimelessMetrics/timeless-sqlite/issues/55) OTel exporter health | P3 | done | Exporter state, drops, failures, queue pressure, safe configuration, auth/TLS, and bounded outage behavior are observable and tested; post the evidence to the issue and close it. |
+| 7 | [#53](https://github.com/TimelessMetrics/timeless-sqlite/issues/53) logs/traces maintenance spans | P3 | done | One `timeless.<signal>.optimize` span per sweep on the shared bounded exporter; the traces self-export recursion guard is a real-extension test. Post the evidence to the issue and close it. |
+| 8 | [#54](https://github.com/TimelessMetrics/timeless-sqlite/issues/54) request and contention tracing | P3 | in progress | Sampled, redacted, cardinality-bounded request spans with `traceparent` propagation, auth-boundary and exclusion tests, and a measured unsampled path are on `main`. Remaining: per-request storage-contention attributes (admission, queue, writer-gate waits, retries) and a release-build load measurement. |
 
 ## Issue #54 first slice (2026-09-12)
 
@@ -256,15 +256,15 @@ Statuses: `pending`, `in progress`, `externally pending`, `done`, `deferred`.
 ## Tracker reconciliation
 
 - [ ] Confirm the observability-schema v1 acceptance checklist and close
-  [#27](https://github.com/awksedgreep/timeless-libsql/issues/27) if the shipped
+  [#27](https://github.com/TimelessMetrics/timeless-sqlite/issues/27) if the shipped
   v0.8.0 MVP satisfies it; update the stale #20--#26 scopes/checklists.
 - [ ] Split the remaining maintainability items from
-  [#45](https://github.com/awksedgreep/timeless-libsql/issues/45) and close the
+  [#45](https://github.com/TimelessMetrics/timeless-sqlite/issues/45) and close the
   completed audit umbrella.
-- [ ] Keep [#19](https://github.com/awksedgreep/timeless-libsql/issues/19)
+- [ ] Keep [#19](https://github.com/TimelessMetrics/timeless-sqlite/issues/19)
   deferred until a concrete similarity-search use case exists.
 - [ ] If the #28--#34 compression program is selected, begin with
-  [#29](https://github.com/awksedgreep/timeless-libsql/issues/29), the pinned
+  [#29](https://github.com/TimelessMetrics/timeless-sqlite/issues/29), the pinned
   corpus and harness; do not select profiles before that evidence exists.
 - [ ] Treat #35--#39 as product-selection work rather than implicitly queued
   implementation.

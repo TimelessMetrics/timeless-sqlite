@@ -16,8 +16,8 @@ platform-native one (`.so` on Linux, `.dylib` on macOS), so the same commands
 work on both.
 
 ```sh
-git clone https://github.com/awksedgreep/timeless-libsql
-cd timeless-libsql
+git clone https://github.com/TimelessMetrics/timeless-sqlite
+cd timeless-sqlite
 cargo build --release -p timeless-ext
 cd tools/demogen/ext && cargo build --release && cd ../../..
 ```

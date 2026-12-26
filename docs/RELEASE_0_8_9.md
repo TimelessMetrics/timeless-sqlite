@@ -1,7 +1,7 @@
 # Release validation: 0.8.9
 
 Date: 2026-10-04 UTC. Release source:
-[`7126f899acdb53e4429c1bf3b7533b9fac9d75f8`](https://github.com/awksedgreep/timeless-libsql/commit/7126f899acdb53e4429c1bf3b7533b9fac9d75f8).
+[`7126f899acdb53e4429c1bf3b7533b9fac9d75f8`](https://github.com/TimelessMetrics/timeless-sqlite/commit/7126f899acdb53e4429c1bf3b7533b9fac9d75f8).
 
 Both workspaces were bumped to `0.8.9`, path-package lock entries were
 refreshed without dependency upgrades, and the changelog and compatibility
@@ -45,8 +45,8 @@ after that correction; only the corrected commit was tagged.
 
 Both dispatched workflows passed on the release commit before tagging:
 
-- [Query documentation contracts](https://github.com/awksedgreep/timeless-libsql/actions/runs/37169075541).
-- [Production data-plane gate](https://github.com/awksedgreep/timeless-libsql/actions/runs/37169076829),
+- [Query documentation contracts](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/37169075541).
+- [Production data-plane gate](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/37169076829),
   including real-extension storage contracts and all 12 fault scenarios.
 
 The local and CI fault gates each recovered 30,784 durable records per signal
@@ -55,10 +55,10 @@ and reported no failures. Commands and prerequisites are maintained in
 
 ## Publication and downloaded binaries
 
-[`v0.8.9` was published](https://github.com/awksedgreep/timeless-libsql/releases/tag/v0.8.9)
+[`v0.8.9` was published](https://github.com/TimelessMetrics/timeless-sqlite/releases/tag/v0.8.9)
 on 2026-10-04 at 02:15:43 UTC. `main` was pushed before the annotated tag,
 which resolves to the release source above. The
-[tag-triggered artifact workflow](https://github.com/awksedgreep/timeless-libsql/actions/runs/37169792903)
+[tag-triggered artifact workflow](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/37169792903)
 passed all four native builds, checksum verification, and publication.
 
 All five permanent assets were downloaded after publication. Every archive

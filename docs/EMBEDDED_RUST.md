@@ -27,7 +27,7 @@ For a sibling checkout:
 [dependencies]
 rusqlite = "0.40.1"
 timeless-ext = {
-  path = "../timeless-libsql/crates/timeless-ext",
+  path = "../timeless-sqlite/crates/timeless-ext",
   default-features = false,
   features = ["embedded"]
 }

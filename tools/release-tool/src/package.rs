@@ -142,7 +142,7 @@ fn stage_bundle(
     }
     copy_mode(
         &root.join("LICENSE"),
-        &stage.join("licenses/timeless-libsql-MIT.txt"),
+        &stage.join("licenses/timeless-sqlite-MIT.txt"),
         0o644,
     )?;
 
@@ -202,7 +202,7 @@ fn stage_bundle(
 fn build_payloads(root: &Path, target: &Target, commit: &str, epoch: u64) -> Result<()> {
     let existing_flags = env::var("RUSTFLAGS").unwrap_or_default();
     let remap = format!(
-        "--remap-path-prefix={}=/src/timeless-libsql",
+        "--remap-path-prefix={}=/src/timeless-sqlite",
         root.display()
     );
     let flags = format!("{existing_flags} {remap}").trim().to_owned();

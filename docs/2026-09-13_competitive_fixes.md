@@ -6,7 +6,7 @@ Historical release measurements remain unchanged.
 
 ## #71: count aliases
 
-[Issue #71](https://github.com/awksedgreep/timeless-libsql/issues/71) is implemented
+[Issue #71](https://github.com/TimelessMetrics/timeless-sqlite/issues/71) is implemented
 by `84c1bf8c82d6bbb22c1eb734919c9cab99e87140`. A scalar count at the beginning
 of a general pipeline now uses the same public native count primitive as
 `stats count() as total`, then applies the remaining operations to the single
@@ -66,7 +66,7 @@ passed. No storage format or version was changed.
 
 ## #72: ordinary field sorting
 
-[Issue #72](https://github.com/awksedgreep/timeless-libsql/issues/72) is implemented
+[Issue #72](https://github.com/TimelessMetrics/timeless-sqlite/issues/72) is implemented
 in `ba143f1` and `624bdeceb7c51d11ad59222169953519c1a04b95`. Sorting accepts
 explicit ordinary or aggregate fields, multiple keys, per-field direction,
 and a global ascending/descending direction. For example:
@@ -115,7 +115,7 @@ No new release was tagged.
 
 ## #73: pagination after native count
 
-[Issue #73](https://github.com/awksedgreep/timeless-libsql/issues/73) is implemented
+[Issue #73](https://github.com/TimelessMetrics/timeless-sqlite/issues/73) is implemented
 in `f910c23be008d9eccdc5fd7de3672e785f51d9a7`. `limit`, `head`, and `offset`
 after scalar count now apply to its aggregate result. The complete count is
 computed first through native execution. Pagination before count retains the
@@ -157,7 +157,7 @@ No release tag or storage-format change was made.
 
 ## #74: bounded metadata reductions
 
-[Issue #74](https://github.com/awksedgreep/timeless-libsql/issues/74) is implemented
+[Issue #74](https://github.com/TimelessMetrics/timeless-sqlite/issues/74) is implemented
 in `423d13e200f3a322db4bebd07c8bf02068700468`. Eligible metadata-only grouped
 counts now retain a bounded map of group keys and counters while consuming the
 public cursor. Metadata-only filtered counts read only metadata across the
@@ -218,7 +218,7 @@ materializes decoded log entries. Mixed-service blocks require metadata
 inspection with the current indexes. The existing native count filter uses
 string projections and cannot replace typed exact predicates. The bucket API
 also lacks this bounded typed/nested grouping contract. Concrete follow-up
-[#77](https://github.com/awksedgreep/timeless-libsql/issues/77) defines the public
+[#77](https://github.com/TimelessMetrics/timeless-sqlite/issues/77) defines the public
 reduction/projection work needed to remove that remaining materialization,
 with compatibility, cancellation, memory, and diagnostic requirements. No new
 index or storage format is justified by these measurements alone.
@@ -254,7 +254,7 @@ was tagged.
 
 ## #75: exact-message candidate pruning
 
-[Issue #75](https://github.com/awksedgreep/timeless-libsql/issues/75) is implemented
+[Issue #75](https://github.com/TimelessMetrics/timeless-sqlite/issues/75) is implemented
 in `2509f034e11e8be566ce5a7a03b7f0c83e78d2f0`. A nonempty exact message predicate
 now supplies a `message_contains` candidate constraint through the existing
 public cursor. Final equality remains case-sensitive in the API. Plain,
@@ -340,7 +340,7 @@ capability probes passed in four captures. No release was tagged.
 
 ## #76: direct instant-selector sums
 
-[Issue #76](https://github.com/awksedgreep/timeless-libsql/issues/76) is implemented
+[Issue #76](https://github.com/TimelessMetrics/timeless-sqlite/issues/76) is implemented
 in `dcf65cf3dcded0a0fe1e9240878f5a23325083e9`. Instant sums over an exact-metric
 selector now feed selected typed values directly into the existing compensated
 group state. They avoid retaining the entire child vector as JSON and then

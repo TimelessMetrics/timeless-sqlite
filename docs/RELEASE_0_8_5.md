@@ -1,7 +1,7 @@
 # Release validation: 0.8.5
 
 Date: 2026-09-26. Release source:
-[`e8a6362a8a3dcc2780b2f48f48b37da0df9dc33b`](https://github.com/awksedgreep/timeless-libsql/commit/e8a6362a8a3dcc2780b2f48f48b37da0df9dc33b).
+[`e8a6362a8a3dcc2780b2f48f48b37da0df9dc33b`](https://github.com/TimelessMetrics/timeless-sqlite/commit/e8a6362a8a3dcc2780b2f48f48b37da0df9dc33b).
 
 Both workspaces were bumped to `0.8.5`, their path-package lock entries were
 refreshed without dependency upgrades, and the changelog and compatibility
@@ -43,16 +43,16 @@ did not change or refresh upstream pins.
 
 Each workflow passed on the release commit `e8a6362`:
 
-- [Query contracts and executable documentation](https://github.com/awksedgreep/timeless-libsql/actions/runs/36255986068).
-- [Production data-plane gate](https://github.com/awksedgreep/timeless-libsql/actions/runs/36255987913): short mode passed; all fault events were clean and the final durability barriers succeeded.
-- [Native artifact matrix and complete outer checksums](https://github.com/awksedgreep/timeless-libsql/actions/runs/36255176975): all four Linux/macOS architectures passed native build, identity, and install/remove checks, and publication.
+- [Query contracts and executable documentation](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/36255986068).
+- [Production data-plane gate](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/36255987913): short mode passed; all fault events were clean and the final durability barriers succeeded.
+- [Native artifact matrix and complete outer checksums](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/36255176975): all four Linux/macOS architectures passed native build, identity, and install/remove checks, and publication.
 
 ## Publication and downloaded binaries
 
-[`v0.8.5` was published](https://github.com/awksedgreep/timeless-libsql/releases/tag/v0.8.5)
+[`v0.8.5` was published](https://github.com/TimelessMetrics/timeless-sqlite/releases/tag/v0.8.5)
 on 2026-09-26 at 16:33:21 UTC. `main` was pushed before the annotated tag; the
 tag resolves to the release commit above. The
-[tag-triggered artifact workflow](https://github.com/awksedgreep/timeless-libsql/actions/runs/36255176975)
+[tag-triggered artifact workflow](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/36255176975)
 passed every native build, checksum, and publication job.
 
 All five permanent assets were downloaded again and the four archives passed

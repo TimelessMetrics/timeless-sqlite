@@ -21,7 +21,7 @@ Prometheus / VictoriaMetrics / Grafana
  response encoding, cancellation, API telemetry
                   |
                   v
-      public timeless-libsql SQL surfaces
+      public timeless-sqlite SQL surfaces
                   |
                   v
        metrics.db (one runtime owner)

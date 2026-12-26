@@ -12,21 +12,21 @@ no workload errors, exact final durable barriers, and zero final queue or
 in-flight residue.
 
 The release candidate is the signal-specific Rust data plane backed by the
-public `timeless-libsql` extension. It is the default for fresh and migrated
+public `timeless-sqlite` extension. It is the default for fresh and migrated
 Stack installations. Phoenix remains the control plane; there is no generic
 telemetry server and no silent fallback to Rocket or a legacy storage owner.
 
 ## Validated implementation and branches
 
 The runtime and native artifacts under sustained validation use exact
-`timeless-libsql` build identity
+`timeless-sqlite` build identity
 `bab775035785b78e0d9879b7d871bbd938e92991`. The release-promotion branch is
 pushed in every changed repository. Final documentation-only commits may
 advance branch heads without changing that validated binary identity.
 
 | repository | validated/pushed implementation head |
 |---|---|
-| `timeless-libsql` | `bab775035785b78e0d9879b7d871bbd938e92991` |
+| `timeless-sqlite` | `bab775035785b78e0d9879b7d871bbd938e92991` |
 | `timeless_metrics` | `45c449b8996562b187fd4d2e96d958ddd9dd77b1` |
 | `timeless_logs` | `24a64204d21ff7ec24059a83bf60f7083cdefa53` |
 | `timeless_traces` | `b862a1a1044cbeeeb77b226845e695e19646ea67` |

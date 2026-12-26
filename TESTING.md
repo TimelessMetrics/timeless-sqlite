@@ -1,6 +1,6 @@
 # Testing and benchmark runbook
 
-This is the canonical entry point for validating `timeless-libsql`. Run all
+This is the canonical entry point for validating `timeless-sqlite`. Run all
 commands from the repository root unless a section says otherwise. The
 [query release report](docs/QUERY_RELEASE_REPORT.md) records the most recent
 complete result; this file defines how to reproduce it.

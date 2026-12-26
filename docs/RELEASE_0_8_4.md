@@ -1,7 +1,7 @@
 # Release validation: 0.8.4
 
 Date: 2026-09-13. Release source:
-[`3453ec77436fde6eb09f1a603ce976227203e6eb`](https://github.com/awksedgreep/timeless-libsql/commit/3453ec77436fde6eb09f1a603ce976227203e6eb).
+[`3453ec77436fde6eb09f1a603ce976227203e6eb`](https://github.com/TimelessMetrics/timeless-sqlite/commit/3453ec77436fde6eb09f1a603ce976227203e6eb).
 
 Both workspaces were bumped to `0.8.4`, their path-package lock entries were
 updated without dependency upgrades, and the changelog and compatibility
@@ -42,9 +42,9 @@ did not change or refresh upstream pins.
 Each dispatched workflow passed on the same release commit before the tag was
 created:
 
-- [Query contracts and executable documentation](https://github.com/awksedgreep/timeless-libsql/actions/runs/34784033991).
-- [Production data-plane gate](https://github.com/awksedgreep/timeless-libsql/actions/runs/34784035123): short mode, 120-second mixed-signal workload, all 12 fault events passed, no failures, and successful final durability barriers. Coverage includes startup descriptor/disk faults, overlapping backups, cancellation/disconnect storms, graceful restarts, and SIGKILL recovery.
-- [Native artifact matrix and complete outer checksums](https://github.com/awksedgreep/timeless-libsql/actions/runs/34784036823): all four Linux/macOS architectures passed native build, identity, and install/remove checks. Publication was intentionally skipped on this branch dispatch.
+- [Query contracts and executable documentation](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/34784033991).
+- [Production data-plane gate](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/34784035123): short mode, 120-second mixed-signal workload, all 12 fault events passed, no failures, and successful final durability barriers. Coverage includes startup descriptor/disk faults, overlapping backups, cancellation/disconnect storms, graceful restarts, and SIGKILL recovery.
+- [Native artifact matrix and complete outer checksums](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/34784036823): all four Linux/macOS architectures passed native build, identity, and install/remove checks. Publication was intentionally skipped on this branch dispatch.
 
 All four candidate archives were downloaded independently and checked for the
 exact file inventory, outer/inner checksums, manifest and binary identities,
@@ -52,10 +52,10 @@ clean-source marker, SPDX SBOM, and license inventories.
 
 ## Publication and downloaded binaries
 
-[`v0.8.4` was published](https://github.com/awksedgreep/timeless-libsql/releases/tag/v0.8.4)
+[`v0.8.4` was published](https://github.com/TimelessMetrics/timeless-sqlite/releases/tag/v0.8.4)
 on 2026-09-13 at 21:58:31 UTC. `main` was pushed before the annotated tag;
 the tag resolves to the release commit above. The
-[tag-triggered artifact workflow](https://github.com/awksedgreep/timeless-libsql/actions/runs/34784815700)
+[tag-triggered artifact workflow](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/34784815700)
 passed every native build, checksum, and publication job.
 
 All five permanent assets were downloaded again. The four archives passed

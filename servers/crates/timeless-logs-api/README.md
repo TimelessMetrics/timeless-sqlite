@@ -1,7 +1,7 @@
 # timeless-logs-api
 
 `timeless-logs-api` is the standalone Rust log ingest and LogsQL data-plane
-server for `timeless-libsql`. It owns HTTP parsing, bounded queues/readers,
+server for `timeless-sqlite`. It owns HTTP parsing, bounded queues/readers,
 strict LogsQL parsing and evaluation, maintenance scheduling, and process
 lifecycle. The `timeless_logs` extension remains the only storage owner.
 

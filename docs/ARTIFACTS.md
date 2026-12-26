@@ -9,7 +9,7 @@ reachable from `main`.
 
 ## Current publication status
 
-[`v0.15.0`](https://github.com/awksedgreep/timeless-libsql/releases/tag/v0.15.0)
+[`v0.15.0`](https://github.com/TimelessMetrics/timeless-sqlite/releases/tag/v0.15.0)
 was published on 2026-12-06 at 08:08:13 UTC from `main` commit
 `53f3012ae7246f50bc3f3c8b54349bafbd08aef2`. The first release on the 0.15
 line: metrics chunks whose timestamps keep one step but for a few odd ones
@@ -20,7 +20,7 @@ The metrics benchmarks and demogen now write epoch seconds. See the
 [changelog](../CHANGELOG.md) and the
 [upgrade guide](UPGRADE.md#metrics-timestamp-exceptions-in-0150).
 
-The [release workflow](https://github.com/awksedgreep/timeless-libsql/actions/runs/47625557292)
+The [release workflow](https://github.com/TimelessMetrics/timeless-sqlite/actions/runs/47625557292)
 built, identity-checked, and install/remove-drilled the three native
 Linux/macOS archives (Linux x86-64, Linux AArch64, macOS Apple Silicon),
 verified the complete outer `SHA256SUMS`, and published the three archives
@@ -129,7 +129,7 @@ are checked against the packager source:
 | `lib/libtimeless_ext.so` or `lib/libtimeless_ext.dylib` | Loadable production telemetry extension for the archive platform. |
 | `install.sh` | Checksum-, identity-, and native-target-verifying installer. |
 | `uninstall.sh` | Ownership-aware binary/artifact remover that preserves data. |
-| `licenses/timeless-libsql-MIT.txt` | Timeless source license. |
+| `licenses/timeless-sqlite-MIT.txt` | Timeless source license. |
 | `SBOM.spdx.json` | SPDX 2.3 inventory derived from both locked Cargo workspaces. |
 | `THIRD_PARTY_LICENSES.txt` | Package/version/license/source notice inventory. |
 | `artifact-manifest.json` | Version, commit, target, build identities, capability document, and payload hashes. |
@@ -194,7 +194,7 @@ destination; the default here is `$HOME/.local/timeless`.
 
 ```sh
 set -euo pipefail
-timeless_repo=awksedgreep/timeless-libsql
+timeless_repo=TimelessMetrics/timeless-sqlite
 timeless_releases="https://github.com/$timeless_repo/releases"
 timeless_release_url="$(curl --fail --silent --show-error --location --head \
   --output /dev/null --write-out '%{url_effective}' "$timeless_releases/latest")"

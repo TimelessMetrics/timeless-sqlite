@@ -1,6 +1,6 @@
 # Query feature maps
 
-This is the coordination page for query work in `timeless-libsql`.
+This is the coordination page for query work in `timeless-sqlite`.
 The feature maps are the source of truth for what the storage extension can do,
 what the Rust signal APIs compose from those primitives, and what deliberately
 belongs in a higher-order Timeless library.
@@ -118,9 +118,9 @@ the failed implementation, and continue with an independent row.
 
 ## Release gate for query work
 
-A `timeless-libsql` release must publish the matrices as they were tested. CI
+A `timeless-sqlite` release must publish the matrices as they were tested. CI
 must reject a `shipped` row without its named conformance coverage and reject
 server documentation that advertises a smaller or larger surface than the
 matrix. A shipped row that names `SQL` must link its executable cookbook
 recipe. Higher-order Timeless releases should link to the exact
-`timeless-libsql` version's maps rather than restating a drifting query list.
+`timeless-sqlite` version's maps rather than restating a drifting query list.

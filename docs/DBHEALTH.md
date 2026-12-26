@@ -30,7 +30,7 @@ SELECT * FROM dbhealth_report;
 - **dbhealth is its own extension.** `libdbhealth_ext.so` registers the
   `dbhealth` module (alias `timeless_health` for existing tables) and
   nothing else — monitoring without the telemetry modules. It shares
-  the compressed-metrics engine with timeless-libsql at the source
+  the compressed-metrics engine with timeless-sqlite at the source
   level (the `timeless-ext` crate is now also an rlib), not at load
   time. Load `libtimeless_ext.so` for metrics/logs/traces; load
   `libdbhealth_ext.so` for health; they are separate products.

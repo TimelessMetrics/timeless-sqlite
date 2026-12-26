@@ -4,7 +4,7 @@
 The server must be started with a short optimize interval. Each cycle admits
 one deterministic OTLP request, crosses the public durable flush barrier, then
 waits for one ordered API maintenance wake-up. All block decisions and work
-counters come back from timeless-libsql through the public stats endpoint.
+counters come back from timeless-sqlite through the public stats endpoint.
 """
 
 import argparse

@@ -4,12 +4,12 @@ Status: Sessions 0–5 complete on `feat/standalone-query-api`; optional
 TimelessMetrics adoption remains deferred until the Rust telemetry data-plane
 POC decision.
 
-This plan finishes the query interfaces that make `timeless-libsql` more useful
+This plan finishes the query interfaces that make `timeless-sqlite` more useful
 as a TSDB loaded directly into SQLite, libSQL, or `sqld`. Faster
 TimelessMetrics queries are welcome, but they are not the reason to publish an
 API in this phase.
 
-Implementation should happen on a fresh `timeless-libsql` branch. The later
+Implementation should happen on a fresh `timeless-sqlite` branch. The later
 Rust data-plane POC remains a separate TimelessMetrics branch and may consume
 these interfaces without owning them.
 
@@ -28,7 +28,7 @@ the SQLite CLI without Elixir, Exqlite, a NIF, or TimelessMetrics.
 
 ## Product boundary
 
-This phase belongs in `timeless-libsql`:
+This phase belongs in `timeless-sqlite`:
 
 - `series_id` equality pushdown and joins against `timeless_series`
 - chunk-aware raw, aggregate, latest, grid, window, and rollup reads selected
@@ -214,7 +214,7 @@ pins SQL `NULL`/NaN behavior consistently across SQLite host bindings.
 - [x] Session 5: direct-user hardening, documentation, and release gate
 - [x] Session 6: optional TimelessMetrics adoption
 
-Sessions 0 through 5 belong entirely to `timeless-libsql`. Session 6 is
+Sessions 0 through 5 belong entirely to `timeless-sqlite`. Session 6 is
 optional integration work and must not determine whether the extension APIs
 are sound.
 

@@ -1,14 +1,14 @@
-# timeless-libsql
+# timeless-sqlite
 
 **Compressed metrics, logs, and traces inside SQLite or libSQL.**
 
-`timeless-libsql` is a Rust loadable extension that adds three telemetry
+`timeless-sqlite` is a Rust loadable extension that adds three telemetry
 virtual tables to an ordinary SQLite-compatible database. It keeps compressed
 blocks, indexes, rollups, and maintenance metadata in that database, so the
 host retains SQLite transactions, WAL, backup, and libSQL deployment choices.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/awksedgreep/timeless-libsql)](docs/ARTIFACTS.md#current-publication-status)
+[![Latest release](https://img.shields.io/github/v/release/TimelessMetrics/timeless-sqlite)](docs/ARTIFACTS.md#current-publication-status)
 
 Think of it as **FTS5 for telemetry**: load one extension, create the table
 types you need, and query them with SQL. After the source build in the

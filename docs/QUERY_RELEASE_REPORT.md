@@ -247,7 +247,7 @@ surfaces and prove cold reopen without the compatibility spike.
    shadow tables, buffer authoritative batches, or silently fall back to a
    second storage path.
 3. Generate or link language capability displays from the exact
-   `timeless-libsql` version's matrices instead of maintaining another query
+   `timeless-sqlite` version's matrices instead of maintaining another query
    list in Elixir.
 4. Keep the three public signal APIs distinct. Extract only neutral process,
    capability, authentication-claim, and lifecycle clients; do not introduce a

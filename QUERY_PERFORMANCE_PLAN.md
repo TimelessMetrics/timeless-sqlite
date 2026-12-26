@@ -1,6 +1,6 @@
 # Metrics read/query performance plan
 
-This plan improves the reusable `timeless-libsql` metrics query surface first,
+This plan improves the reusable `timeless-sqlite` metrics query surface first,
 then makes `timeless_metrics` a thin planner and result adapter over it. Work is
 split into sessions that can be implemented, reviewed, and benchmarked
 independently.
@@ -18,7 +18,7 @@ plan: representative query p95 must be within 20% of the Rust engine before
 
 ## Fixed boundary
 
-`timeless-libsql` owns:
+`timeless-sqlite` owns:
 
 - series selection and safe label-filter pushdown
 - chunk pruning, decompression, ordering, and duplicate preservation

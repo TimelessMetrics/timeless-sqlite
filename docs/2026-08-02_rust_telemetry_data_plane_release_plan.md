@@ -38,7 +38,7 @@ semantics, migration readers, and signal limits remain signal-specific.
 
 ## Non-negotiable invariants
 
-1. `timeless-libsql` remains the only target storage implementation. Migration
+1. `timeless-sqlite` remains the only target storage implementation. Migration
    writes use `CREATE VIRTUAL TABLE ... USING timeless_*`, public versioned
    batch inserts, and public `flush`, `optimize`, `rollup`, `prune`, stats, and
    query surfaces. No migration or server code may create private blocks,
@@ -71,7 +71,7 @@ completed POC heads, not from stale main branches:
 
 | repository | baseline head | origin of release branch | responsibility |
 |---|---|---|---|
-| `timeless-libsql` | `2f4117086a86` | completed three-signal POC | extension, three Rust APIs, shared neutral Rust code, artifacts |
+| `timeless-sqlite` | `2f4117086a86` | completed three-signal POC | extension, three Rust APIs, shared neutral Rust code, artifacts |
 | `timeless_metrics` | `a1ce95298945` | completed metrics POC | metrics legacy reader, migration/startup adapter, product compatibility |
 | `timeless_logs` | `d2d9602a26e1` | completed logs POC (`main` is identical) | logs legacy reader, migration/startup adapter, product compatibility |
 | `timeless_traces` | `77f4be5695bb` | completed traces POC | traces legacy reader, migration/startup adapter, product compatibility |
@@ -93,7 +93,7 @@ and is outside this work. It must remain untouched.
 | traces | BEAM buffers/writer/compactor; `traces_index.db`; block payloads under `blocks/*.raw`, `blocks/*.zst`, or `blocks/*.ozl`; older `index.snapshot`/`index.log` generation can coexist during upgrade | rich `timeless_traces` batch v1, 8,192-span buffering, packed trace/term indexes, size-tiered optimize, retention | No libSQL migrator. The traces process/dashboard seam is still opt-in. |
 
 The logs and traces legacy stores are BEAM-authored block stores with NIF
-compression, not hidden `timeless-libsql` stores. Their migration readers may
+compression, not hidden `timeless-sqlite` stores. Their migration readers may
 decode those established formats, but target writes still cross only public
 libSQL surfaces.
 
@@ -151,7 +151,7 @@ Correctness was rerun from the exact heads above before release code changed:
 
 | repository | command | result |
 |---|---|---:|
-| `timeless-libsql` | `cargo test --workspace` | pass: all unit, integration, and doc tests |
+| `timeless-sqlite` | `cargo test --workspace` | pass: all unit, integration, and doc tests |
 | `timeless_metrics` | `mix format --check-formatted && mix test` | 482 passed |
 | `timeless_logs` | `mix format --check-formatted && mix test` | 212 passed |
 | `timeless_traces` | `mix format --check-formatted && mix test` | 183 passed |

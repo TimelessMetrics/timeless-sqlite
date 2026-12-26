@@ -2,7 +2,7 @@
 
 Date: 2026-08-04
 
-Repository: `timeless-libsql`
+Repository: `timeless-sqlite`
 
 Canonical integration branch: `main`
 

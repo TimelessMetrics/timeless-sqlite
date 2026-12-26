@@ -1,7 +1,7 @@
 # timeless-metrics-api
 
 `timeless-metrics-api` is the standalone Rust metrics data-plane server for
-`timeless-libsql`. It owns HTTP parsing, Prometheus scraping, bounded queues
+`timeless-sqlite`. It owns HTTP parsing, Prometheus scraping, bounded queues
 and readers, PromQL/MetricsQL evaluation, maintenance scheduling, and process
 lifecycle. The `timeless_metrics` extension remains the only storage owner.
 

@@ -593,7 +593,7 @@ Practical consequences for this plan:
 
 Run the gate before opening the PR.
 
-### 9.2 `timeless-libsql` — normative documents, must change
+### 9.2 `timeless-sqlite` — normative documents, must change
 
 | File / line | Change |
 |---|---|
@@ -621,7 +621,7 @@ Run the gate before opening the PR.
 | `docs/GUIDE.md:761` | Lists "transactions, authentication, limits, maintenance, shutdown" as covered topics. Verify the pointer still resolves correctly after the API reference is reorganized. |
 | `CHANGELOG.md` `[Unreleased]` | See §10. |
 
-### 9.3 `timeless-libsql` — verify, likely no change
+### 9.3 `timeless-sqlite` — verify, likely no change
 
 | File | Why it is on the list |
 |---|---|
@@ -631,7 +631,7 @@ Run the gate before opening the PR.
 | `docs/SQLD.md`, `docs/QUERY_*.md`, `docs/*_FEATURE_MATRIX.md` | Auth mentions are incidental (mostly the word "authoritative" or query-surface context). Confirm by reading, change nothing unless a default is asserted. |
 | `METRICS_API_POC_PLAN.md`, `FEATURE_PLAN.md`, `PLAN.md`, `REVIEW_FIX_PLAN.md`, `STANDALONE_QUERY_PLAN.md` | Planning documents. If any states auth-required as a goal, add a note pointing here rather than rewriting history. |
 
-### 9.4 `timeless-libsql` — evidence documents, **do not rewrite**
+### 9.4 `timeless-sqlite` — evidence documents, **do not rewrite**
 
 `CHANGELOG.md:1-5` states that development-session documents are evidence, not
 release history. These recorded what was true when written and should stay

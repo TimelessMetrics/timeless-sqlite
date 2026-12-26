@@ -1,4 +1,4 @@
-# timeless-libsql: a Livebook tour over sqld
+# timeless-sqlite: a Livebook tour over sqld
 
 ```elixir
 Mix.install([
@@ -13,7 +13,7 @@ Mix.install([
 **Compressed metrics, logs, and traces in a SQLite database, queried over
 plain HTTP — from a language the extension has never heard of.**
 
-[timeless-libsql](https://github.com/awksedgreep/timeless-libsql) is a Rust
+[timeless-sqlite](https://github.com/TimelessMetrics/timeless-sqlite) is a Rust
 loadable extension for SQLite/libSQL. This notebook never loads it, links it,
 or FFIs into it. Instead, [sqld](https://github.com/tursodatabase/libsql)
 (the self-hosted libSQL server) loads the extension into every pooled
@@ -269,7 +269,7 @@ Kino.Markdown.new("""
 
 *(Synthetic sine-with-noise data at 15s intervals. Hostile data lands ~6x
 including all overhead; regular real-world data reaches ~200x — see the
-[benchmarks](https://github.com/awksedgreep/timeless-libsql#numbers).)*
+[benchmarks](https://github.com/TimelessMetrics/timeless-sqlite#numbers).)*
 """)
 ```
 

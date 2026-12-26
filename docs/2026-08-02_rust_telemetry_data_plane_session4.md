@@ -113,7 +113,7 @@ No failed optimization remains in the tree.
 Passing release gates:
 
 ```bash
-cd timeless-libsql/servers
+cd timeless-sqlite/servers
 cargo fmt --all --check
 cargo check --workspace
 TIMELESS_EXT_PATH=../../target/release/libtimeless_ext.so \

@@ -1201,7 +1201,7 @@ There is deliberately no claimed portable SQL equivalent: core SQLite/libSQL
 does not provide xxHash64, and signed-integer SQL expressions cannot reproduce
 its unsigned wrapping operations honestly. Applications may register an
 xxHash64 UDF for their own bounded public `logs` queries, but that is not a
-`timeless-libsql` contract. The Rust logs API owns this row-local transform;
+`timeless-sqlite` contract. The Rust logs API owns this row-local transform;
 no extension primitive, private table, or storage-format change is involved.
 
 Exact-build evidence measures 3.455/36.785 ms narrow/wide p95 versus
@@ -1511,7 +1511,7 @@ wildcard targets, invalid or leading-zero limits, and trailing tokens fail
 explicitly.
 
 There is no executable SQL-equivalent recipe for this row. Core SQLite and
-the public timeless-libsql extension expose no portable RE2-compatible
+the public timeless-sqlite extension expose no portable RE2-compatible
 replacement function with capture-template expansion. Claiming ordinary SQL
 support would therefore be false; applications using SQLite directly must
 compose this transformation outside SQL or deliberately load a separate
@@ -1636,9 +1636,9 @@ mutate durable log metadata and survive flush, optimize, shutdown, and reopen
 through the same public storage rows.
 
 There is intentionally no SQL-equivalent recipe for this row. Core SQLite
-and the public timeless-libsql extension do not provide a portable
+and the public timeless-sqlite extension do not provide a portable
 RE2-compatible named-capture extraction scalar. Direct users can apply a
-host regex or load a separate general regexp extension; timeless-libsql does
+host regex or load a separate general regexp extension; timeless-sqlite does
 not claim that as ordinary SQL support. No private table, extension storage
 primitive, or durable-format change is involved.
 

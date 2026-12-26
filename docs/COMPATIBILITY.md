@@ -1,6 +1,6 @@
 # Compatibility statement
 
-This document defines what `timeless-libsql` means by compatible. It covers
+This document defines what `timeless-sqlite` means by compatible. It covers
 the loadable SQLite/libSQL extension, the separately packaged `dbhealth`
 extension, the three Rust signal servers, public SQL/batch/frame contracts,
 and databases containing Timeless virtual tables. Language parity is defined

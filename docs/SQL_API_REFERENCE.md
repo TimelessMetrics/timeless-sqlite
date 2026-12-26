@@ -1,7 +1,7 @@
 # SQLite extension API reference
 
 This is the canonical reference for the SQL surface exported by
-`timeless-libsql` 0.7.x. It covers both the telemetry loadable artifact
+`timeless-sqlite` 0.7.x. It covers both the telemetry loadable artifact
 (`libtimeless_ext`) and the separate health artifact (`libdbhealth_ext`). The
 [query-language matrices](QUERY_FEATURES.md) describe PromQL, MetricsQL, and
 LogsQL behavior in the Rust signal APIs; they do not change the SQL contracts
