@@ -240,7 +240,7 @@ are sound.
 - The 12,000-series run measured 4.452 ms median / 4.994 ms p95 and 193,512
   returned bytes for `TAF1`; `TLF1` measured 4.438 ms / 5.040 ms and 289,508
   bytes. Full results and source-payload characterization are in
-  [`tools/bench/results/2026-08-01_standalone_query_api.md`](tools/bench/results/2026-08-01_standalone_query_api.md).
+  [`tools/bench/results/2026-08-01_standalone_query_api.md`](../../tools/bench/results/2026-08-01_standalone_query_api.md).
 - Release validation passed the full Rust workspace, all 41 CLI sections
   (including randomized/crash/recovery suites), Python decoder checks, and a
   native libSQL `0.9.30` local connection exercising a bound ID lookup,

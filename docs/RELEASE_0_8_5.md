@@ -35,7 +35,7 @@ All steps ran on Linux x86-64 with Rust 1.98.1 and an extension-enabled
 | Lint and API documentation | Root, server, and query-harness Clippy and rustdoc passed with warnings denied. |
 | Release tool | The native `x86_64-unknown-linux-gnu` package build passed identity/checksum and install/remove checks, preserving data and configuration. |
 
-Commands and prerequisites are maintained in [TESTING.md](../TESTING.md).
+Commands and prerequisites are maintained in [TESTING.md](TESTING.md).
 Query compatibility uses the checked-in immutable oracle corpora; this release
 did not change or refresh upstream pins.
 

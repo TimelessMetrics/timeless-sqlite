@@ -215,7 +215,7 @@ TIMELESS_EXT_TEST_PATH="$PWD/target/release/libtimeless_ext.so" \
 ```
 
 The complete ordering, query-contract, oracle, performance, cancellation,
-fault, soak, and packaging gates are in [TESTING.md](../../../TESTING.md).
+fault, soak, and packaging gates are in [TESTING.md](../../../docs/TESTING.md).
 
 For the issue #52 repeated-arrival release curve, use a new database path:
 

@@ -2,7 +2,7 @@
 
 This detached Rust binary builds and validates one native telemetry data-plane
 bundle. The canonical prerequisites, commands, and place in the full test
-order are maintained in [TESTING.md](../../TESTING.md); the public artifact
+order are maintained in [TESTING.md](../../docs/TESTING.md); the public artifact
 contract is [docs/ARTIFACTS.md](../../docs/ARTIFACTS.md).
 
 Run its unit and lint gates:

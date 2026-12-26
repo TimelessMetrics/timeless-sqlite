@@ -5,9 +5,9 @@
 > This is the preserved July 2026 design and decision record, not the current
 > product roadmap or public API. Several original non-goals and success
 > criteria were later implemented or superseded. Use the
-> [SQL API reference](docs/SQL_API_REFERENCE.md),
-> [query feature maps](docs/QUERY_FEATURES.md), and
-> [current implementation plan](docs/2026-08-04_query_surface_implementation_plan.md)
+> [SQL API reference](../SQL_API_REFERENCE.md),
+> [query feature maps](../QUERY_FEATURES.md), and
+> [current implementation plan](../2026-08-04_query_surface_implementation_plan.md)
 > for supported behavior. Historical POC wording below is retained as evidence
 > of the decisions actually made.
 

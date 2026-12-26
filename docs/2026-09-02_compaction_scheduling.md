@@ -6,7 +6,7 @@ Branch `perf/p5-compaction-scheduling`, from `7beca58` (v0.7.8).
 
 Host: Apple M1 Max (8P+2E, Asahi Arch 7.1.6, `schedutil` governor), 62 GB,
 rustc 1.98.0, bundled SQLite 3.53.4. Release builds. Per
-[TESTING.md](../TESTING.md), each benchmark ran twice and the second run is
+[TESTING.md](TESTING.md), each benchmark ran twice and the second run is
 quoted. Datasets are the deterministic ones in `tools/bench/src/datasets.rs`,
 so the fixture is identical across every row below.
 

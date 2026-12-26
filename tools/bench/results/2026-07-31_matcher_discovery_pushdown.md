@@ -1,7 +1,7 @@
 # Matcher and discovery pushdown — 2026-07-31
 
 This is the direct-extension result for Session 7 of
-[`QUERY_PERFORMANCE_PLAN.md`](../../../QUERY_PERFORMANCE_PLAN.md). All measured
+[`QUERY_PERFORMANCE_PLAN.md`](../../../docs/archive/QUERY_PERFORMANCE_PLAN.md). All measured
 queries use the public loadable-extension SQL surface.
 
 ## Change

@@ -51,7 +51,7 @@ Both dispatched workflows passed on the release commit before tagging:
 
 The local and CI fault gates each recovered 30,784 durable records per signal
 and reported no failures. Commands and prerequisites are maintained in
-[TESTING.md](../TESTING.md). Oracle corpora and upstream pins were unchanged.
+[TESTING.md](TESTING.md). Oracle corpora and upstream pins were unchanged.
 
 ## Publication and downloaded binaries
 

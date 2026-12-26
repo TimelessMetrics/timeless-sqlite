@@ -7,7 +7,7 @@ not become part of the extension or signal-server dependency graphs.
 
 The repository-wide command order, prerequisites, and distinction between
 local, live-oracle, evidence, fault/soak, embedding, packaging, and benchmark
-gates are maintained in [TESTING.md](../../TESTING.md).
+gates are maintained in [TESTING.md](../../docs/TESTING.md).
 
 Run every unit and negative-path regression:
 

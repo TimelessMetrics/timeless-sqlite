@@ -35,7 +35,7 @@ All steps ran on Linux x86-64 with Rust 1.98.1 and an extension-enabled
 | Executable onboarding documentation | Markdown examples passed first-result and cold-reopen checks. |
 | Lint and API documentation | Root, server, and query-harness Clippy and rustdoc passed with warnings denied. |
 
-Commands and prerequisites are maintained in [TESTING.md](../TESTING.md).
+Commands and prerequisites are maintained in [TESTING.md](TESTING.md).
 Query compatibility uses the checked-in immutable oracle corpora; this release
 did not change or refresh upstream pins.
 

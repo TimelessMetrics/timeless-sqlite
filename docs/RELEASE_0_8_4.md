@@ -33,7 +33,7 @@ production-scale rollup fixture and native package validation also passed.
 | Lint and API documentation | Required root/server/query/release-tool Clippy gates, embedded-library Clippy, and root/server rustdoc passed with warnings denied. |
 | Release tool | Four unit tests and the native Apple Silicon package build passed. The package verified identities/checksums and preserved data/configuration during install/remove. |
 
-Commands and prerequisites are maintained in [TESTING.md](../TESTING.md).
+Commands and prerequisites are maintained in [TESTING.md](TESTING.md).
 Query compatibility uses the checked-in immutable oracle corpora; this release
 did not change or refresh upstream pins.
 

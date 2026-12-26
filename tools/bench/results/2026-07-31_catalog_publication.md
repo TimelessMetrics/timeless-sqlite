@@ -1,7 +1,7 @@
 # Catalog publication and first-query latency — 2026-07-31
 
 This is the direct-extension result for Session 6 of
-[`QUERY_PERFORMANCE_PLAN.md`](../../../QUERY_PERFORMANCE_PLAN.md). It measures
+[`QUERY_PERFORMANCE_PLAN.md`](../../../docs/archive/QUERY_PERFORMANCE_PLAN.md). It measures
 the public loadable-extension SQL surface rather than calling
 `timeless-core` directly.
 

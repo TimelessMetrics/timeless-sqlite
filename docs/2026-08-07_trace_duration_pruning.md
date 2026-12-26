@@ -52,7 +52,7 @@ backfill to one 4 KiB database page and 4,120 additional WAL bytes.
 
 ## Exact same-fixture evidence
 
-The maintained Rust command documented in [TESTING.md](../TESTING.md) ran in
+The maintained Rust command documented in [TESTING.md](TESTING.md) ran in
 WAL mode against a copied legacy POC database containing 960,570 spans in 42
 compressed blocks (26,238,576 logical payload bytes). The query selected the
 real public table, constrained `service='api'`, used an impossible inclusive

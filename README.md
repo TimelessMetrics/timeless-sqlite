@@ -464,10 +464,10 @@ copies, or row crossings.
 
 The [query evidence protocol](docs/QUERY_EVIDENCE.md),
 [storage findings](docs/QUERY_STORAGE_FINDINGS.md), and
-[testing runbook](TESTING.md) record latency tails, result cardinality,
+[testing runbook](docs/TESTING.md) record latency tails, result cardinality,
 logical and physical storage, WAL/checkpoint behavior, decoded work, response
 bytes, cancellation, and RSS HWM. Historical general-purpose results remain
-in [RESULTS.md](RESULTS.md) and are labeled as historical.
+in [RESULTS.md](docs/archive/RESULTS.md) and are labeled as historical.
 
 ## Documentation
 
@@ -491,12 +491,12 @@ in [RESULTS.md](RESULTS.md) and are labeled as historical.
 | [Artifacts](docs/ARTIFACTS.md) | Target matrix, archive inventory, checksums, installation, and current publication state. |
 | [Embedded Rust](docs/EMBEDDED_RUST.md) | In-process use without HTTP. |
 | [Self-hosted sqld](docs/SQLD.md) | libSQL/sqld deployment boundary. |
-| [Testing](TESTING.md) | Complete local correctness, oracle, fault, soak, packaging, and benchmark commands. |
+| [Testing](docs/TESTING.md) | Complete local correctness, oracle, fault, soak, packaging, and benchmark commands. |
 | [Changelog](CHANGELOG.md) | Versioned public changes. |
 
 ## Testing
 
-The canonical order is in [TESTING.md](TESTING.md). The short core is:
+The canonical order is in [TESTING.md](docs/TESTING.md). The short core is:
 
 ```sh
 cargo fmt --all -- --check

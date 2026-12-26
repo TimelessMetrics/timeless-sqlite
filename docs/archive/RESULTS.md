@@ -4,11 +4,11 @@
 
 > These July 2026 measurements are preserved baseline evidence, not current
 > 0.4 release numbers or a compatibility claim. Reproduce current behavior with
-> [TESTING.md](TESTING.md) and use checked query artifacts in
-> [docs/QUERY_EVIDENCE.md](docs/QUERY_EVIDENCE.md). The original Linux sqld
+> [TESTING.md](../TESTING.md) and use checked query artifacts in
+> [docs/QUERY_EVIDENCE.md](../QUERY_EVIDENCE.md). The original Linux sqld
 > run used an unrecorded floating libSQL `main` revision and is therefore not a
 > reproducible sqld compatibility pin; the maintained deployment boundary is
-> [docs/SQLD.md](docs/SQLD.md).
+> [docs/SQLD.md](../SQLD.md).
 
 Two working days (2026-07-22), Sessions 1–4 of PLAN.md. All four success
 criteria met (one with an honest asterisk). Reference machine: Arch Linux,

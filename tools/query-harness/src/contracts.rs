@@ -1403,9 +1403,9 @@ fn validate_canonical_documentation_wording(root: &Path) -> Result<Vec<String>> 
         }
     }
     for (relative, marker) in [
-        ("PLAN.md", "<!-- document-status: historical-design -->"),
+        ("docs/archive/PLAN.md", "<!-- document-status: historical-design -->"),
         (
-            "RESULTS.md",
+            "docs/archive/RESULTS.md",
             "<!-- document-status: historical-benchmark -->",
         ),
     ] {

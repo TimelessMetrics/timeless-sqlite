@@ -23,7 +23,7 @@ than the exact tree being tagged verifies nothing.
 3. **Formatting, every workspace**: `cargo fmt --all -- --check` checks only
    the workspace it is pointed at. The root excludes `servers/` and each
    `tools/*` crate is detached, so run the per-manifest loop in
-   [TESTING.md](../TESTING.md) §1. A clean tree is a release precondition, and
+   [TESTING.md](TESTING.md) §1. A clean tree is a release precondition, and
    `servers/` plus four tool workspaces drifted unnoticed while only the root
    was checked (issue #45).
 4. **Cargo suites**: `cargo test --workspace --locked` in the root and

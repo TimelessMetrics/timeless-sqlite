@@ -948,5 +948,5 @@ transactions, authentication, limits, maintenance, shutdown, and typed wire
 values remain host responsibilities and must follow that guide. Want the
 internals—how compression works, benchmark methodology, and the durability
 proof? See the [README](../README.md),
-[historical benchmark archive](../RESULTS.md), and
-[TESTING.md](../TESTING.md).*
+[historical benchmark archive](archive/RESULTS.md), and
+[TESTING.md](TESTING.md).*

@@ -2,7 +2,7 @@
 
 This is the canonical entry point for validating `timeless-sqlite`. Run all
 commands from the repository root unless a section says otherwise. The
-[query release report](docs/QUERY_RELEASE_REPORT.md) records the most recent
+[query release report](QUERY_RELEASE_REPORT.md) records the most recent
 complete result; this file defines how to reproduce it.
 
 ## Requirements
@@ -287,15 +287,15 @@ cargo run --quiet --manifest-path tools/query-harness/Cargo.toml \
 
 These commands own and remove uniquely named temporary containers. They may
 refresh checked fixture files, so review `git diff` afterward. See
-[the oracle contract](docs/QUERY_ORACLES.md) before changing a pin.
+[the oracle contract](QUERY_ORACLES.md) before changing a pin.
 
 ## Query performance evidence
 
 For pinned, same-workload comparisons with Prometheus, VictoriaMetrics and
-VictoriaLogs, use the Rust [`competitive` benchmark](docs/COMPETITIVE_BENCHMARK.md).
+VictoriaLogs, use the Rust [`competitive` benchmark](COMPETITIVE_BENCHMARK.md).
 It verifies complete results before reporting timings and runs every engine
 on the same native Linux container platform.
-The [2026-09-13 review](docs/2026-09-13_competitive_review.md) retains four
+The [2026-09-13 review](2026-09-13_competitive_review.md) retains four
 captures, live oracle results, and the resulting compatibility/performance gaps.
 
 Evidence capture requires a clean worktree and exact matching extension and
@@ -358,7 +358,7 @@ This is a local candidate build, not a tag or publication. The command checks
 the native target, locked builds, exact binary/extension identity,
 deterministic archive metadata, inner and outer checksums, manifest, SPDX
 SBOM, license notices, and an isolated install/remove drill with data and
-configuration sentinels. See [ARTIFACTS.md](docs/ARTIFACTS.md).
+configuration sentinels. See [ARTIFACTS.md](ARTIFACTS.md).
 
 ## Benchmarks
 

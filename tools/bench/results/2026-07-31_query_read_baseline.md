@@ -1,7 +1,7 @@
 # Direct extension query-read baseline — 2026-07-31
 
 This is the first Session 0 result for
-[`QUERY_PERFORMANCE_PLAN.md`](../../../QUERY_PERFORMANCE_PLAN.md). It measures
+[`QUERY_PERFORMANCE_PLAN.md`](../../../docs/archive/QUERY_PERFORMANCE_PLAN.md). It measures
 only public SQL exposed by the loadable extension; it does not call
 `timeless-core` directly.
 
