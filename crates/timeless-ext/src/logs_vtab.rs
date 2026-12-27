@@ -630,7 +630,7 @@ impl LogsTab {
         self.shared
             .write_gate
             .acquire(self.connection, &self.table_name)
-            .map_err(module_err)?;
+            .map_err(shared::busy_err)?;
         self.gate_held = true;
         Ok(())
     }
@@ -915,9 +915,9 @@ impl LogsTab {
         } else {
             return Err(module_err(format!(
                 "unknown command {cmd:?}; supported: 'schema', 'flush', 'optimize', \
-                 'optimize:<max_entries>', 'prune:<ts>', 'reindex:<keys>', \
-                 'retention:<n[s|m|h|d]>', 'message_index:<none|trigram>', \
-                 'auto_optimize:<off|n>'"
+                 'optimize:<max_entries>', 'prune:<ts>', 'prune-after:<ts>', \
+                 'reindex:<keys>', 'retention:<n[s|m|h|d]>', \
+                 'message_index:<none|trigram>', 'auto_optimize:<off|n>'"
             )));
         }
         Ok(0)
@@ -2214,6 +2214,19 @@ mod schema_tests {
             ts_time.starts_with("2025-07-20") && ts_time.ends_with(".123Z"),
             "microsecond divisor wrong: {ts_time}"
         );
+    }
+
+    #[test]
+    fn unknown_command_lists_prune_after() {
+        let db = Connection::open_in_memory().unwrap();
+        crate::register_telemetry(&db).unwrap();
+        db.execute_batch("CREATE VIRTUAL TABLE logs USING timeless_logs;")
+            .unwrap();
+        let error = db
+            .execute("INSERT INTO logs(logs) VALUES ('bogus');", [])
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("prune-after:<ts>"), "{error}");
     }
 
     /// SQLite tells a virtual table only of the savepoints opened after it

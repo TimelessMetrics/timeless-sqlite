@@ -537,7 +537,7 @@ impl TracesTab {
         self.shared
             .write_gate
             .acquire(self.connection, &self.table_name)
-            .map_err(module_err)?;
+            .map_err(shared::busy_err)?;
         self.gate_held = true;
         Ok(())
     }
@@ -861,8 +861,8 @@ impl TracesTab {
         } else {
             return Err(module_err(format!(
                 "unknown command {cmd:?}; supported: 'schema', 'flush', 'optimize', \
-                 'optimize:<max_spans>', 'prune:<ts>', 'auto_optimize:<off|n>', \
-                 'retention:<n[s|m|h|d]>'"
+                 'optimize:<max_spans>', 'prune:<ts>', 'prune-after:<ts>', \
+                 'auto_optimize:<off|n>', 'retention:<n[s|m|h|d]>'"
             )));
         }
         Ok(0)
@@ -1311,10 +1311,14 @@ impl UpdateVTab<'_> for TracesTab {
             ));
         }
         let span_id = parse_id::<8>(v, "span_id")?;
-        // parent is optional (NULL = root span).
+        // parent is optional: NULL or an all-zero id means a root span,
+        // matching the batch path and the documented schema.
         let parent_span_id = match col(COL_PARENT) {
             ValueRef::Null => None,
-            v => Some(parse_id::<8>(v, "parent_span_id")?),
+            v => {
+                let id = parse_id::<8>(v, "parent_span_id")?;
+                (id != [0u8; 8]).then_some(id)
+            }
         };
 
         // SQLite does not apply a declared column's affinity to a virtual
@@ -2456,6 +2460,63 @@ mod tests {
             .unwrap();
         assert_eq!(name, "GET /checkout");
         assert_eq!(duration, 8500000);
+    }
+
+    #[test]
+    fn zero_parent_span_id_on_row_insert_is_a_root_span() {
+        let db = Connection::open_in_memory().unwrap();
+        register(&db).unwrap();
+        db.execute_batch("CREATE VIRTUAL TABLE traces USING timeless_traces;")
+            .unwrap();
+        let insert = |span: &str, parent: &str| {
+            db.execute(
+                "INSERT INTO traces (trace_id, span_id, parent_span_id, name, service, kind, status, start_ts, duration_ns) \
+                 VALUES ('4bf92f3577b34da6a3ce929d0e0e4736', ?1, ?2, 'op', 'svc', 'server', 'ok', 1, 1)",
+                rusqlite::params![span, parent],
+            )
+        };
+        insert("0000000000000001", "0000000000000000").unwrap();
+        insert("0000000000000002", "0000000000000001").unwrap();
+        db.execute("INSERT INTO traces(traces) VALUES ('flush');", [])
+            .unwrap();
+        let rows: Vec<(String, Option<Vec<u8>>)> = db
+            .prepare("SELECT hex(span_id), parent_span_id FROM traces ORDER BY span_id;")
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(
+            rows,
+            vec![
+                ("0000000000000001".to_string(), None),
+                (
+                    "0000000000000002".to_string(),
+                    Some(vec![0, 0, 0, 0, 0, 0, 0, 1])
+                ),
+            ]
+        );
+        let roots: Vec<String> = db
+            .prepare("SELECT span_id FROM timeless_traces_roots;")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(roots, vec!["0000000000000001".to_string()]);
+    }
+
+    #[test]
+    fn unknown_command_lists_prune_after() {
+        let db = Connection::open_in_memory().unwrap();
+        register(&db).unwrap();
+        db.execute_batch("CREATE VIRTUAL TABLE traces USING timeless_traces;")
+            .unwrap();
+        let error = db
+            .execute("INSERT INTO traces(traces) VALUES ('bogus');", [])
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("prune-after:<ts>"), "{error}");
     }
 }
 

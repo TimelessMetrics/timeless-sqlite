@@ -176,7 +176,7 @@ use crate::metrics_vtab::MetricsTab;
 use crate::query_frame::{encode_aggregate_frame, encode_latest_frame};
 use crate::query_report::LogQueryReportState;
 use crate::shared::{self, DbGuard, SharedEngine};
-use crate::sql_value::integer_affinity;
+use crate::sql_value::{integer_affinity, text_affinity, TextArg};
 use crate::traces_vtab::TracesTab;
 
 fn module_err(msg: String) -> Error {
@@ -199,6 +199,51 @@ fn argv(slots: &[Option<usize>], index: usize) -> Result<usize> {
 fn cursor_row<T>(rows: &[T], pos: usize) -> Result<&T> {
     rows.get(pos)
         .ok_or_else(|| module_err("TVF cursor has no current row".into()))
+}
+
+/// Read one pushed constraint as TEXT with SQLite TEXT affinity, naming the
+/// module and argument when the value cannot be represented. Every typed TVF
+/// argument goes through these helpers so a bad value never surfaces as
+/// rusqlite's generic "Invalid filter parameter type ... at index N" (#297).
+fn optional_text_argument(
+    module: &str,
+    name: &str,
+    args: &Filters<'_>,
+    slot: usize,
+) -> Result<Option<String>> {
+    match text_affinity(args.get::<Value>(slot)?) {
+        TextArg::Null => Ok(None),
+        TextArg::Text(text) => Ok(Some(text)),
+        TextArg::Other => Err(module_err(format!(
+            "{module}: {name} must be TEXT or INTEGER"
+        ))),
+    }
+}
+
+fn text_argument(module: &str, name: &str, args: &Filters<'_>, slot: usize) -> Result<String> {
+    optional_text_argument(module, name, args, slot)?
+        .ok_or_else(|| module_err(format!("{module}: {name} must not be NULL")))
+}
+
+fn optional_integer_argument(
+    module: &str,
+    name: &str,
+    args: &Filters<'_>,
+    slot: usize,
+) -> Result<Option<i64>> {
+    match args.get::<Value>(slot)? {
+        Value::Null => Ok(None),
+        value => integer_affinity(value).map(Some).ok_or_else(|| {
+            module_err(format!(
+                "{module}: {name} must be an INTEGER (or integral text/real)"
+            ))
+        }),
+    }
+}
+
+fn integer_argument(module: &str, name: &str, args: &Filters<'_>, slot: usize) -> Result<i64> {
+    optional_integer_argument(module, name, args, slot)?
+        .ok_or_else(|| module_err(format!("{module}: {name} must not be NULL")))
 }
 
 fn positive_work_limit(module: &str, args: &Filters<'_>, slot: usize) -> Result<u64> {
@@ -572,9 +617,10 @@ fn report_i64(field: &str, value: u64) -> Result<i64> {
 
 unsafe impl VTabCursor for LogQueryStatsCursor<'_> {
     fn filter(&mut self, idx_num: c_int, _idx_str: Option<&str>, args: &Filters<'_>) -> Result<()> {
-        let (database, table) = require_tbl(self.db, "timeless_log_query_stats", idx_num, args)?;
+        let (database, table, found) =
+            require_tbl(self.db, "timeless_log_query_stats", idx_num, args)?;
         let _bind = DbGuard::bind(self.db);
-        if !matches!(detect_module(&database, &table)?, TimelessModule::Logs) {
+        if table_module(&database, &table, found)? != TimelessModule::Logs {
             return Err(module_err(format!(
                 "timeless_log_query_stats: {database}.{table} is not a timeless_logs table"
             )));
@@ -770,6 +816,7 @@ pub(crate) struct KernelArgs {
 /// `names` lists the module's arg columns in canonical order; `required`
 /// is a parallel mask of which must be present.
 fn decode_args(
+    db: *mut ffi::sqlite3,
     module: &str,
     names: &[&str],
     required_mask: c_int,
@@ -811,14 +858,9 @@ fn decode_args(
             .and_then(|i| slot_of[i])
     };
 
-    let get_text = |s: usize, what: &str| -> Result<String> {
-        let v: Option<String> = args.get(s)?;
-        v.ok_or_else(|| module_err(format!("{module}: {what} must not be NULL")))
-    };
-    let get_int = |s: usize, what: &str| -> Result<i64> {
-        let v: Option<i64> = args.get(s)?;
-        v.ok_or_else(|| module_err(format!("{module}: {what} must not be NULL")))
-    };
+    let get_text =
+        |s: usize, what: &str| -> Result<String> { text_argument(module, what, args, s) };
+    let get_int = |s: usize, what: &str| -> Result<i64> { integer_argument(module, what, args, s) };
 
     let tbl_slot =
         find("tbl").ok_or_else(|| module_err(format!("{module}: missing tbl argument")))?;
@@ -837,17 +879,11 @@ fn decode_args(
     let agg_slot = find("agg");
 
     let spec = get_text(tbl_slot, "tbl")?;
-    // 'schema.table' selects an attached schema; plain 'table' = main.
-    // (A MAIN-schema table name containing a literal dot needs the vtab
-    // spelled 'main.<name>'.)
-    let (database, table) = match spec.split_once('.') {
-        Some((schema, tbl)) => (schema.to_owned(), tbl.to_owned()),
-        None => ("main".to_owned(), spec),
-    };
+    let (database, table, _) = resolve_spec(db, &spec);
 
     let (filter, matchers) = match filter_slot {
         None => (Labels::new(), Vec::new()),
-        Some(s) => match args.get::<Option<String>>(s)? {
+        Some(s) => match optional_text_argument(module, "filter", args, s)? {
             None => (Labels::new(), Vec::new()), // NULL filter = no filter
             Some(txt) if txt.is_empty() => (Labels::new(), Vec::new()),
             Some(txt) => compile_filter(module, &txt)?,
@@ -867,7 +903,7 @@ fn decode_args(
     // fill is optional everywhere it exists; NULL = default = 'none'.
     let fill = match find("fill") {
         None => false,
-        Some(s) => match args.get::<Option<String>>(s)?.as_deref() {
+        Some(s) => match optional_text_argument(module, "fill", args, s)?.as_deref() {
             None | Some("none") => false,
             Some("null") => true,
             Some(other) => {
@@ -1055,6 +1091,7 @@ fn best_index_args_with_series_id_options(
 }
 
 fn pushed_limit_capacity(
+    module: &str,
     idx_num: c_int,
     n_args: usize,
     idx_str: Option<&str>,
@@ -1068,9 +1105,9 @@ fn pushed_limit_capacity(
     if idx_num & PLAN_SERIES_ID_EQ != 0 {
         slot += 1;
     }
-    let limit: Option<i64> = args.get(slot)?;
-    let offset: Option<i64> = if idx_str == Some(PLAN_LIMIT_OFFSET) {
-        args.get(slot + 1)?
+    let limit = optional_integer_argument(module, "limit", args, slot)?;
+    let offset = if idx_str == Some(PLAN_LIMIT_OFFSET) {
+        optional_integer_argument(module, "offset", args, slot + 1)?
     } else {
         Some(0)
     };
@@ -1636,7 +1673,14 @@ pub(crate) struct WindowBatchCursor<'vtab> {
 unsafe impl VTabCursor for WindowBatchCursor<'_> {
     fn filter(&mut self, idx_num: c_int, _idx_str: Option<&str>, args: &Filters<'_>) -> Result<()> {
         const M: &str = "timeless_window_batches";
-        let ka = decode_args(M, WINDOW_BATCH_ARGS, WINDOW_REQUIRED, idx_num, args)?;
+        let ka = decode_args(
+            self.db,
+            M,
+            WINDOW_BATCH_ARGS,
+            WINDOW_REQUIRED,
+            idx_num,
+            args,
+        )?;
         let op = parse_window_op(M, ka.agg_name.as_deref())?;
 
         let _bind = DbGuard::bind(self.db);
@@ -1947,19 +1991,17 @@ unsafe impl VTabCursor for AggregateCursor<'_> {
         const M: &str = "timeless_aggregate";
         let slots = named_slots(M, AGGREGATE_ARGS, AGGREGATE_REQUIRED, idx_num)?;
         let text = |i: usize, what: &str| -> Result<String> {
-            let v: Option<String> = args.get(argv(&slots, i)?)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            text_argument(M, what, args, argv(&slots, i)?)
         };
         let int = |i: usize, what: &str| -> Result<i64> {
-            let v: Option<i64> = args.get(argv(&slots, i)?)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            integer_argument(M, what, args, argv(&slots, i)?)
         };
 
-        let (database, table) = split_spec(self.db, &text(0, "tbl")?);
+        let (database, table, _) = resolve_spec(self.db, &text(0, "tbl")?);
         let metric = text(1, "metric")?;
         let filter_text: Option<String> = match slots[2] {
             None => None,
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "filter", args, slot)?,
         };
         let (eq, matchers) = match filter_text.as_deref() {
             None | Some("") => (Labels::new(), Vec::new()),
@@ -2104,18 +2146,16 @@ unsafe impl VTabCursor for AggregateFrameCursor<'_> {
         const M: &str = "timeless_aggregate_frame";
         let slots = named_slots(M, AGGREGATE_ARGS, AGGREGATE_REQUIRED, idx_num)?;
         let text = |index: usize, what: &str| -> Result<String> {
-            let value: Option<String> = args.get(argv(&slots, index)?)?;
-            value.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            text_argument(M, what, args, argv(&slots, index)?)
         };
         let integer = |index: usize, what: &str| -> Result<i64> {
-            let value: Option<i64> = args.get(argv(&slots, index)?)?;
-            value.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            integer_argument(M, what, args, argv(&slots, index)?)
         };
-        let (database, table) = split_spec(self.db, &text(0, "tbl")?);
+        let (database, table, _) = resolve_spec(self.db, &text(0, "tbl")?);
         let metric = text(1, "metric")?;
         let filter_text: Option<String> = match slots[2] {
             None => None,
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "filter", args, slot)?,
         };
         let (eq, matchers) = match filter_text.as_deref() {
             None | Some("") => (Labels::new(), Vec::new()),
@@ -2248,19 +2288,17 @@ unsafe impl VTabCursor for LatestCursor<'_> {
         const M: &str = "timeless_latest";
         let slots = named_slots(M, LATEST_ARGS, LATEST_REQUIRED, idx_num)?;
         let text = |i: usize, what: &str| -> Result<String> {
-            let v: Option<String> = args.get(argv(&slots, i)?)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            text_argument(M, what, args, argv(&slots, i)?)
         };
         let int = |i: usize, what: &str| -> Result<i64> {
-            let v: Option<i64> = args.get(argv(&slots, i)?)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            integer_argument(M, what, args, argv(&slots, i)?)
         };
 
-        let (database, table) = split_spec(self.db, &text(0, "tbl")?);
+        let (database, table, _) = resolve_spec(self.db, &text(0, "tbl")?);
         let metric = text(1, "metric")?;
         let filter_text: Option<String> = match slots[2] {
             None => None,
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "filter", args, slot)?,
         };
         let (eq, matchers) = match filter_text.as_deref() {
             None | Some("") => (Labels::new(), Vec::new()),
@@ -2402,18 +2440,16 @@ unsafe impl VTabCursor for LatestFrameCursor<'_> {
         const M: &str = "timeless_latest_frame";
         let slots = named_slots(M, LATEST_ARGS, LATEST_REQUIRED, idx_num)?;
         let text = |index: usize, what: &str| -> Result<String> {
-            let value: Option<String> = args.get(argv(&slots, index)?)?;
-            value.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            text_argument(M, what, args, argv(&slots, index)?)
         };
         let integer = |index: usize, what: &str| -> Result<i64> {
-            let value: Option<i64> = args.get(argv(&slots, index)?)?;
-            value.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            integer_argument(M, what, args, argv(&slots, index)?)
         };
-        let (database, table) = split_spec(self.db, &text(0, "tbl")?);
+        let (database, table, _) = resolve_spec(self.db, &text(0, "tbl")?);
         let metric = text(1, "metric")?;
         let filter_text: Option<String> = match slots[2] {
             None => None,
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "filter", args, slot)?,
         };
         let (eq, matchers) = match filter_text.as_deref() {
             None | Some("") => (Labels::new(), Vec::new()),
@@ -2559,18 +2595,16 @@ unsafe impl VTabCursor for RawCursor<'_> {
         const M: &str = "timeless_raw";
         let slots = named_slots(M, RAW_ARGS, RAW_REQUIRED, idx_num)?;
         let text = |i: usize, what: &str| -> Result<String> {
-            let v: Option<String> = args.get(argv(&slots, i)?)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            text_argument(M, what, args, argv(&slots, i)?)
         };
         let int = |i: usize, what: &str| -> Result<i64> {
-            let v: Option<i64> = args.get(argv(&slots, i)?)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            integer_argument(M, what, args, argv(&slots, i)?)
         };
-        let (database, table) = split_spec(self.db, &text(0, "tbl")?);
+        let (database, table, _) = resolve_spec(self.db, &text(0, "tbl")?);
         let metric = text(1, "metric")?;
         let filter_text: Option<String> = match slots[2] {
             None => None,
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "filter", args, slot)?,
         };
         let (eq, matchers) = match filter_text.as_deref() {
             None | Some("") => (Labels::new(), Vec::new()),
@@ -2578,7 +2612,7 @@ unsafe impl VTabCursor for RawCursor<'_> {
         };
         let (start, stop) = (int(3, "start")?, int(4, "stop")?);
         let selection = decode_series_selection(idx_num, RAW_ARGS.len(), args)?;
-        let capacity = pushed_limit_capacity(idx_num, RAW_ARGS.len(), idx_str, args)?;
+        let capacity = pushed_limit_capacity(M, idx_num, RAW_ARGS.len(), idx_str, args)?;
         if start > stop {
             self.rows.clear();
             self.pos = 0;
@@ -2723,18 +2757,16 @@ unsafe impl VTabCursor for RawBatchCursor<'_> {
         const M: &str = "timeless_raw_batches";
         let slots = named_slots(M, RAW_ARGS, RAW_REQUIRED, idx_num)?;
         let text = |i: usize, what: &str| -> Result<String> {
-            let v: Option<String> = args.get(argv(&slots, i)?)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            text_argument(M, what, args, argv(&slots, i)?)
         };
         let int = |i: usize, what: &str| -> Result<i64> {
-            let v: Option<i64> = args.get(argv(&slots, i)?)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            integer_argument(M, what, args, argv(&slots, i)?)
         };
-        let (database, table) = split_spec(self.db, &text(0, "tbl")?);
+        let (database, table, _) = resolve_spec(self.db, &text(0, "tbl")?);
         let metric = text(1, "metric")?;
         let filter_text: Option<String> = match slots[2] {
             None => None,
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "filter", args, slot)?,
         };
         let (eq, matchers) = match filter_text.as_deref() {
             None | Some("") => (Labels::new(), Vec::new()),
@@ -2742,7 +2774,7 @@ unsafe impl VTabCursor for RawBatchCursor<'_> {
         };
         let (start, stop) = (int(3, "start")?, int(4, "stop")?);
         let selection = decode_series_selection(idx_num, RAW_ARGS.len(), args)?;
-        let capacity = pushed_limit_capacity(idx_num, RAW_ARGS.len(), idx_str, args)?;
+        let capacity = pushed_limit_capacity(M, idx_num, RAW_ARGS.len(), idx_str, args)?;
         if start > stop {
             self.rows.clear();
             self.pos = 0;
@@ -2911,18 +2943,16 @@ unsafe impl VTabCursor for RawFrameCursor<'_> {
         const M: &str = "timeless_raw_frame";
         let slots = named_slots(M, RAW_FRAME_ARGS, RAW_REQUIRED, idx_num)?;
         let text = |i: usize, what: &str| -> Result<String> {
-            let v: Option<String> = args.get(argv(&slots, i)?)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            text_argument(M, what, args, argv(&slots, i)?)
         };
         let int = |i: usize, what: &str| -> Result<i64> {
-            let v: Option<i64> = args.get(argv(&slots, i)?)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            integer_argument(M, what, args, argv(&slots, i)?)
         };
-        let (database, table) = split_spec(self.db, &text(0, "tbl")?);
+        let (database, table, _) = resolve_spec(self.db, &text(0, "tbl")?);
         let metric = text(1, "metric")?;
         let filter_text: Option<String> = match slots[2] {
             None => None,
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "filter", args, slot)?,
         };
         let (eq, matchers) = match filter_text.as_deref() {
             None | Some("") => (Labels::new(), Vec::new()),
@@ -3136,7 +3166,7 @@ unsafe impl<T: KernelVTab> VTabCursor for KernelCursor<'_, T> {
     fn filter(&mut self, idx_num: c_int, _idx_str: Option<&str>, args: &Filters<'_>) -> Result<()> {
         // A NULL in tbl/metric/int args is an error (decode_args); NULL
         // filter means "no filter" and is handled there too.
-        let ka = decode_args(T::MODULE, T::ARGS, T::REQUIRED, idx_num, args)?;
+        let ka = decode_args(self.db, T::MODULE, T::ARGS, T::REQUIRED, idx_num, args)?;
         self.rows = T::run(self.db, &ka)?;
         self.pos = 0;
         Ok(())
@@ -3376,7 +3406,14 @@ pub(crate) struct RollupBatchCursor<'vtab> {
 unsafe impl VTabCursor for RollupBatchCursor<'_> {
     fn filter(&mut self, idx_num: c_int, _idx_str: Option<&str>, args: &Filters<'_>) -> Result<()> {
         const M: &str = "timeless_rollup_batches";
-        let ka = decode_args(M, ROLLUP_BATCH_ARGS, ROLLUP_BATCH_REQUIRED, idx_num, args)?;
+        let ka = decode_args(
+            self.db,
+            M,
+            ROLLUP_BATCH_ARGS,
+            ROLLUP_BATCH_REQUIRED,
+            idx_num,
+            args,
+        )?;
 
         let _bind = DbGuard::bind(self.db);
         let shared: Arc<SharedEngine<Engine>> =
@@ -3513,7 +3550,14 @@ pub(crate) struct RollupPlanCursor<'vtab> {
 unsafe impl VTabCursor for RollupPlanCursor<'_> {
     fn filter(&mut self, idx_num: c_int, _idx_str: Option<&str>, args: &Filters<'_>) -> Result<()> {
         const M: &str = "timeless_rollup_plan";
-        let ka = decode_args(M, ROLLUP_BATCH_ARGS, ROLLUP_BATCH_REQUIRED, idx_num, args)?;
+        let ka = decode_args(
+            self.db,
+            M,
+            ROLLUP_BATCH_ARGS,
+            ROLLUP_BATCH_REQUIRED,
+            idx_num,
+            args,
+        )?;
 
         let _bind = DbGuard::bind(self.db);
         let shared: Arc<SharedEngine<Engine>> =
@@ -3763,12 +3807,9 @@ unsafe impl VTabCursor for TraceDiscoveryCursor<'_> {
             }
         };
         let slots = named_slots(module, names, required, idx_num)?;
-        let table_spec: Option<String> = args.get(argv(&slots, 0)?)?;
-        let table_spec =
-            table_spec.ok_or_else(|| module_err(format!("{module}: tbl must not be NULL")))?;
+        let table_spec = text_argument(module, "tbl", args, argv(&slots, 0)?)?;
         let service = if matches!(self.kind, TraceDiscoveryKind::Operations) {
-            let value: Option<String> = args.get(argv(&slots, 1)?)?;
-            Some(value.ok_or_else(|| module_err(format!("{module}: service must not be NULL")))?)
+            Some(text_argument(module, "service", args, argv(&slots, 1)?)?)
         } else {
             None
         };
@@ -3890,24 +3931,22 @@ unsafe impl VTabCursor for LogCountCursor<'_> {
     fn filter(&mut self, idx_num: c_int, _idx_str: Option<&str>, args: &Filters<'_>) -> Result<()> {
         const M: &str = "timeless_log_count";
         let slots = named_slots(M, LOG_COUNT_ARGS, LOG_COUNT_REQUIRED, idx_num)?;
-        let table_spec: Option<String> = args.get(argv(&slots, 0)?)?;
-        let table_spec =
-            table_spec.ok_or_else(|| module_err(format!("{M}: tbl must not be NULL")))?;
+        let table_spec = text_argument(M, "tbl", args, argv(&slots, 0)?)?;
         let (database, table, found) = resolve_spec(self.db, &table_spec);
         let filter_json: Option<String> = match slots[1] {
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "filter", args, slot)?,
             None => None,
         };
         let message_contains: Option<String> = match slots[2] {
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "message_contains", args, slot)?,
             None => None,
         };
         let ts_min: i64 = match slots[3] {
-            Some(slot) => args.get::<Option<i64>>(slot)?.unwrap_or(i64::MIN),
+            Some(slot) => optional_integer_argument(M, "start", args, slot)?.unwrap_or(i64::MIN),
             None => i64::MIN,
         };
         let ts_max: i64 = match slots[4] {
-            Some(slot) => args.get::<Option<i64>>(slot)?.unwrap_or(i64::MAX),
+            Some(slot) => optional_integer_argument(M, "stop", args, slot)?.unwrap_or(i64::MAX),
             None => i64::MAX,
         };
         let max_work_entries = optional_positive_usize(M, "max_work_entries", slots[5], args)?;
@@ -4008,8 +4047,7 @@ fn optional_positive_usize(
     let Some(slot) = slot else {
         return Ok(None);
     };
-    let value: Option<i64> = args.get(slot)?;
-    let value = value.ok_or_else(|| {
+    let value = optional_integer_argument(module, name, args, slot)?.ok_or_else(|| {
         module_err(format!(
             "{module}: {name} must not be NULL and must be positive"
         ))
@@ -4092,32 +4130,33 @@ unsafe impl VTabCursor for LogValuesCursor<'_> {
         let required_text = |slot: Option<usize>, name: &str| -> Result<String> {
             let slot = slot
                 .ok_or_else(|| module_err(format!("{M}: {name} constraint was not pushed down")))?;
-            let value: Option<String> = args.get(slot)?;
-            value
-                .filter(|value| !value.is_empty())
-                .ok_or_else(|| module_err(format!("{M}: {name} must not be NULL or empty")))
+            let value = text_argument(M, name, args, slot)?;
+            if value.is_empty() {
+                return Err(module_err(format!("{M}: {name} must not be NULL or empty")));
+            }
+            Ok(value)
         };
         let table_spec = required_text(slots[0], "tbl")?;
         let key = required_text(slots[1], "key")?;
         let (database, table, found) = resolve_spec(self.db, &table_spec);
         let filter_json: Option<String> = match slots[2] {
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "filter", args, slot)?,
             None => None,
         };
         let message_contains: Option<String> = match slots[3] {
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "message_contains", args, slot)?,
             None => None,
         };
         let ts_min = match slots[4] {
-            Some(slot) => args.get::<Option<i64>>(slot)?.unwrap_or(i64::MIN),
+            Some(slot) => optional_integer_argument(M, "start", args, slot)?.unwrap_or(i64::MIN),
             None => i64::MIN,
         };
         let ts_max = match slots[5] {
-            Some(slot) => args.get::<Option<i64>>(slot)?.unwrap_or(i64::MAX),
+            Some(slot) => optional_integer_argument(M, "stop", args, slot)?.unwrap_or(i64::MAX),
             None => i64::MAX,
         };
         let limit = match slots[6] {
-            Some(slot) => args.get::<Option<i64>>(slot)?.unwrap_or(1_000),
+            Some(slot) => optional_integer_argument(M, "max_values", args, slot)?.unwrap_or(1_000),
             None => 1_000,
         };
         if !(0..=100_000).contains(&limit) {
@@ -4313,18 +4352,16 @@ unsafe impl VTabCursor for LogBucketsCursor<'_> {
         const M: &str = "timeless_log_buckets";
         let slots = named_slots(M, LOG_BUCKETS_ARGS, LOG_BUCKETS_REQUIRED, idx_num)?;
         let text = |i: usize, what: &str| -> Result<String> {
-            let v: Option<String> = args.get(argv(&slots, i)?)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            text_argument(M, what, args, argv(&slots, i)?)
         };
         let int = |i: usize, what: &str| -> Result<i64> {
-            let v: Option<i64> = args.get(argv(&slots, i)?)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            integer_argument(M, what, args, argv(&slots, i)?)
         };
         let (database, table, found) = resolve_spec(self.db, &text(0, "tbl")?);
         let group_by = text(1, "group_by")?;
         let filter_json: Option<String> = match slots[2] {
             None => None,
-            Some(s) => args.get(s)?,
+            Some(slot) => optional_text_argument(M, "filter", args, slot)?,
         };
         let (start, stop, step) = (int(3, "start")?, int(4, "stop")?, int(5, "step")?);
         let max_work_entries = optional_positive_usize(M, "max_work_entries", slots[6], args)?;
@@ -4478,17 +4515,15 @@ unsafe impl VTabCursor for TraceBucketsCursor<'_> {
         const M: &str = "timeless_trace_buckets";
         let slots = named_slots(M, TRACE_BUCKETS_ARGS, TRACE_BUCKETS_REQUIRED, idx_num)?;
         let int = |i: usize, what: &str| -> Result<i64> {
-            let v: Option<i64> = args.get(argv(&slots, i)?)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
+            integer_argument(M, what, args, argv(&slots, i)?)
         };
-        let spec: Option<String> = args.get(argv(&slots, 0)?)?;
-        let spec = spec.ok_or_else(|| module_err(format!("{M}: tbl must not be NULL")))?;
+        let spec = text_argument(M, "tbl", args, argv(&slots, 0)?)?;
         let (database, table, found) = resolve_spec(self.db, &spec);
         let service: Option<String> = match slots[1] {
             None => None,
             // NULL means every service; '' selects spans with an empty
             // service, as `service = ''` does on the table (#265).
-            Some(s) => args.get::<Option<String>>(s)?,
+            Some(slot) => optional_text_argument(M, "service_filter", args, slot)?,
         };
         let (start, stop, step) = (int(2, "start")?, int(3, "stop")?, int(4, "step")?);
         let max_work_entries = optional_positive_usize(M, "max_work_entries", slots[5], args)?;
@@ -4570,7 +4605,7 @@ impl TimelessModule {
 /// Which timeless module owns `table`, from its own `CREATE VIRTUAL TABLE
 /// ... USING` text (#278): shadow-table names can belong to another table
 /// (`foo_trace` makes a `foo_trace_blocks`). `table` is as declared (see
-/// [`split_spec`]). DbGuard must be bound.
+/// [`resolve_spec`]). DbGuard must be bound.
 fn detect_module(database: &str, table: &str) -> Result<TimelessModule> {
     let conn = shared::current_conn().map_err(module_err)?;
     let sql = crate::catalog::declared_table(&conn, database, table).and_then(|(_, sql)| sql);
@@ -4594,6 +4629,13 @@ fn module_of(database: &str, table: &str, sql: Option<&str>) -> Result<TimelessM
 /// could not look (no connection handle): then the catalog is read again.
 type FoundModule = Option<Option<String>>;
 
+fn table_module(database: &str, table: &str, found: FoundModule) -> Result<TimelessModule> {
+    match found {
+        Some(sql) => module_of(database, table, sql.as_deref()),
+        None => detect_module(database, table),
+    }
+}
+
 fn require_module(
     caller: &str,
     database: &str,
@@ -4601,10 +4643,7 @@ fn require_module(
     found: FoundModule,
     want: TimelessModule,
 ) -> Result<()> {
-    let found = match found {
-        Some(sql) => module_of(database, table, sql.as_deref())?,
-        None => detect_module(database, table)?,
-    };
+    let found = table_module(database, table, found)?;
     if found != want {
         return Err(module_err(format!(
             "{caller}: {database}.{table} is not a {} table (found {})",
@@ -4628,37 +4667,69 @@ fn require_logs_table(caller: &str, database: &str, table: &str, found: FoundMod
     require_module(caller, database, table, found, TimelessModule::Logs)
 }
 
+/// Split `spec` at its first `.` outside a double-quoted identifier.
+fn split_schema_prefix(spec: &str) -> Option<(&str, &str)> {
+    let mut in_quotes = false;
+    let mut characters = spec.char_indices();
+    while let Some((index, character)) = characters.next() {
+        if character == '"' {
+            if in_quotes && spec[index + 1..].starts_with('"') {
+                characters.next();
+            } else {
+                in_quotes = !in_quotes;
+            }
+        } else if character == '.' && !in_quotes {
+            return Some((&spec[..index], &spec[index + 1..]));
+        }
+    }
+    None
+}
+
+/// Remove one layer of double-quote quoting from an identifier.
+fn unquote_identifier(identifier: &str) -> String {
+    let identifier = identifier.trim();
+    if identifier.len() >= 2 && identifier.starts_with('"') && identifier.ends_with('"') {
+        identifier[1..identifier.len() - 1].replace("\"\"", "\"")
+    } else {
+        identifier.to_owned()
+    }
+}
+
 /// `'<table>'` or `'<schema>.<table>'`, with the table named as the schema
 /// declares it: SQL resolves table names case-insensitively, so
 /// `timeless_log_count('logs')` must find `CREATE VIRTUAL TABLE Logs` too,
 /// and shadow-table lookups and query reports key by the declared name
-/// (#246).
-fn split_spec(db: *mut ffi::sqlite3, spec: &str) -> (String, String) {
-    let (database, table, _) = resolve_spec(db, spec);
-    (database, table)
-}
-
-/// [`split_spec`], plus the table's `CREATE` text from the same catalog
-/// read, so a caller that checks the table's module needs no second query.
+/// (#246). A dotted table name can be quoted as `schema."dotted.name"`
+/// (or bare `"dotted.name"`), matching `timeless_upgrade`; a `.` only
+/// separates a schema when its prefix names an attached database (#298).
+/// The single catalog read also returns the table's `CREATE` text so a
+/// caller that checks the module needs no second query (#299).
 fn resolve_spec(db: *mut ffi::sqlite3, spec: &str) -> (String, String, FoundModule) {
-    let (database, table) = match spec.split_once('.') {
-        Some((schema, tbl)) => (schema.to_owned(), tbl.to_owned()),
-        None => ("main".to_owned(), spec.to_owned()),
-    };
+    let raw_spec = spec;
     let Some(conn) = (!db.is_null())
         .then(|| unsafe { rusqlite::Connection::from_handle(db) }.ok())
         .flatten()
     else {
-        return (database, table, None);
+        return ("main".to_owned(), unquote_identifier(raw_spec), None);
     };
-    // The schema too (#277): `'MAIN.traces'` must reach the engine that
-    // `'traces'` does, not build a second one over the same shadow tables.
-    // `main` and `temp` are already spelled as `PRAGMA database_list` spells
-    // them, so they skip that lookup.
-    let database = if database == "main" || database == "temp" {
-        database
-    } else {
-        crate::catalog::canonical_schema(&conn, &database).unwrap_or(database)
+    let (database, table) = match split_schema_prefix(spec) {
+        Some((prefix, rest)) => {
+            let prefix = unquote_identifier(prefix);
+            // `main` and `temp` are already spelled as `PRAGMA database_list`
+            // spells them; any other schema is canonicalized ignoring case
+            // (#277). A prefix that is not an attached schema is part of a
+            // bare table name containing a dot, as in timeless_upgrade (#298).
+            let schema = if prefix == "main" || prefix == "temp" {
+                Some(prefix)
+            } else {
+                crate::catalog::canonical_schema(&conn, &prefix)
+            };
+            match schema {
+                Some(schema) => (schema, unquote_identifier(rest)),
+                None => ("main".to_owned(), unquote_identifier(raw_spec)),
+            }
+        }
+        None => ("main".to_owned(), unquote_identifier(spec)),
     };
     match crate::catalog::declared_table(&conn, &database, &table) {
         Some((name, sql)) => (database, name, Some(sql)),
@@ -4703,15 +4774,14 @@ fn require_tbl(
     module: &str,
     idx_num: c_int,
     args: &Filters<'_>,
-) -> Result<(String, String)> {
+) -> Result<(String, String, FoundModule)> {
     if idx_num != 1 {
         return Err(module_err(format!(
             "{module}: missing required argument tbl — call as {module}('<table>' | '<schema>.<table>')"
         )));
     }
-    let spec: Option<String> = args.get(0)?;
-    let spec = spec.ok_or_else(|| module_err(format!("{module}: tbl must not be NULL")))?;
-    Ok(split_spec(db, &spec))
+    let spec = text_argument(module, "tbl", args, 0)?;
+    Ok(resolve_spec(db, &spec))
 }
 
 /// timeless_series('metrics' [, metric [, filter]]) — the series catalog,
@@ -4904,27 +4974,29 @@ unsafe impl VTabCursor for SeriesCursor<'_> {
             SERIES_REQUIRED
         };
         let slots = named_slots(M, SERIES_ARGS, required, idx_num)?;
-        let get = |slot: usize, what: &str| -> Result<String> {
-            let value: Option<String> = args.get(slot)?;
-            value.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
-        };
-        let (database, table) = match &self.source {
+        let get =
+            |slot: usize, what: &str| -> Result<String> { text_argument(M, what, args, slot) };
+        let ((database, table), found) = match &self.source {
             Some(source) => {
                 if slots[0].is_some() {
                     return Err(module_err(
                         "a bound series catalog does not accept tbl overrides".into(),
                     ));
                 }
-                source.clone()
+                (source.clone(), None)
             }
-            None => split_spec(self.db, &get(argv(&slots, 0)?, "tbl")?),
+            None => {
+                let (database, table, found) =
+                    resolve_spec(self.db, &get(argv(&slots, 0)?, "tbl")?);
+                ((database, table), found)
+            }
         };
         let metric: Option<String> = match slots[1] {
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "metric", args, slot)?,
             None => None,
         };
         let filter_text: Option<String> = match slots[2] {
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "filter", args, slot)?,
             None => None,
         };
         if metric.is_none() && filter_text.as_deref().is_some_and(|text| !text.is_empty()) {
@@ -4938,7 +5010,11 @@ unsafe impl VTabCursor for SeriesCursor<'_> {
         };
         let selection = decode_series_selection(idx_num, SERIES_ARGS.len(), args)?;
         let _bind = DbGuard::bind(self.db);
-        let module = detect_module(&database, &table)?;
+        let module = if self.source.is_some() {
+            TimelessModule::Metrics
+        } else {
+            table_module(&database, &table, found)?
+        };
         if module != TimelessModule::Metrics {
             return Err(module_err(format!(
                 "timeless_series: {table} is a {} table; the series catalog exists for \
@@ -5238,18 +5314,15 @@ unsafe impl VTabCursor for LabelValuesCursor<'_> {
     fn filter(&mut self, idx_num: c_int, _idx_str: Option<&str>, args: &Filters<'_>) -> Result<()> {
         const M: &str = "timeless_label_values";
         let slots = named_slots(M, LABEL_VALUES_ARGS, LABEL_VALUES_REQUIRED, idx_num)?;
-        let get = |s: usize, what: &str| -> Result<String> {
-            let v: Option<String> = args.get(s)?;
-            v.ok_or_else(|| module_err(format!("{M}: {what} must not be NULL")))
-        };
-        let (database, table) = split_spec(self.db, &get(argv(&slots, 0)?, "tbl")?);
+        let get = |s: usize, what: &str| -> Result<String> { text_argument(M, what, args, s) };
+        let (database, table, found) = resolve_spec(self.db, &get(argv(&slots, 0)?, "tbl")?);
         let metric: Option<String> = match slots[1] {
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "metric", args, slot)?,
             None => None,
         };
         let key = get(argv(&slots, 2)?, "key")?;
         let filter_text: Option<String> = match slots[3] {
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "filter", args, slot)?,
             None => None,
         };
         if metric.is_none() && filter_text.as_deref().is_some_and(|text| !text.is_empty()) {
@@ -5259,7 +5332,7 @@ unsafe impl VTabCursor for LabelValuesCursor<'_> {
         }
 
         let _bind = DbGuard::bind(self.db);
-        let module = detect_module(&database, &table)?;
+        let module = table_module(&database, &table, found)?;
         if module != TimelessModule::Metrics {
             return Err(module_err(format!(
                 "{M}: {table} is a {} table; label discovery exists for \
@@ -5395,16 +5468,15 @@ unsafe impl VTabCursor for LabelNamesCursor<'_> {
     fn filter(&mut self, idx_num: c_int, _idx_str: Option<&str>, args: &Filters<'_>) -> Result<()> {
         const M: &str = "timeless_label_names";
         let slots = named_slots(M, LABEL_NAMES_ARGS, LABEL_NAMES_REQUIRED, idx_num)?;
-        let tbl: Option<String> = args.get(argv(&slots, 0)?)?;
-        let tbl = tbl.ok_or_else(|| module_err(format!("{M}: tbl must not be NULL")))?;
-        let (database, table) = split_spec(self.db, &tbl);
+        let tbl = text_argument(M, "tbl", args, argv(&slots, 0)?)?;
+        let (database, table, found) = resolve_spec(self.db, &tbl);
         let metric: Option<String> = match slots[1] {
-            Some(slot) => args.get(slot)?,
+            Some(slot) => optional_text_argument(M, "metric", args, slot)?,
             None => None,
         };
 
         let _bind = DbGuard::bind(self.db);
-        let module = detect_module(&database, &table)?;
+        let module = table_module(&database, &table, found)?;
         if module != TimelessModule::Metrics {
             return Err(module_err(format!(
                 "{M}: {table} is a {} table; label discovery exists for \
@@ -5566,11 +5638,10 @@ unsafe impl VTabCursor for StatsCursor<'_> {
                     .to_owned(),
             ));
         }
-        let spec: Option<String> = args.get(0)?;
-        let spec = spec.ok_or_else(|| module_err("timeless_stats: tbl must not be NULL".into()))?;
-        let (database, table) = split_spec(self.db, &spec);
+        let spec = text_argument("timeless_stats", "tbl", args, 0)?;
+        let (database, table, found) = resolve_spec(self.db, &spec);
         let requested_key: Option<String> = if idx_num & STATS_IDX_KEY != 0 {
-            let key: Option<String> = args.get(1)?;
+            let key = optional_text_argument("timeless_stats", "key", args, 1)?;
             if key.is_none() {
                 self.rows.clear();
                 self.pos = 0;
@@ -5581,7 +5652,7 @@ unsafe impl VTabCursor for StatsCursor<'_> {
             None
         };
         let _bind = DbGuard::bind(self.db);
-        let module = detect_module(&database, &table)?;
+        let module = table_module(&database, &table, found)?;
 
         let opt_ts = |v: Option<i64>| v.map_or(Value::Null, Value::Integer);
         let wanted = |key: &str| requested_key.as_deref().is_none_or(|wanted| wanted == key);
@@ -6640,5 +6711,146 @@ unsafe impl VTabCursor for StatsCursor<'_> {
 
     fn rowid(&self) -> Result<i64> {
         Ok(self.pos as i64)
+    }
+}
+
+#[cfg(all(test, feature = "embedded"))]
+mod argument_and_spec_tests {
+    use super::*;
+
+    fn database() -> Connection {
+        let db = Connection::open_in_memory().unwrap();
+        crate::register_telemetry(&db).unwrap();
+        db.execute_batch(
+            r#"
+            CREATE VIRTUAL TABLE logs USING timeless_logs;
+            CREATE VIRTUAL TABLE metrics USING timeless_metrics;
+            CREATE VIRTUAL TABLE traces USING timeless_traces;
+            CREATE VIRTUAL TABLE "logs.v1" USING timeless_logs;
+            CREATE VIRTUAL TABLE "metrics.v1" USING timeless_metrics;
+            CREATE VIRTUAL TABLE "traces.v1" USING timeless_traces;
+            "#,
+        )
+        .unwrap();
+        db
+    }
+
+    fn query_error(db: &Connection, sql: &str) -> String {
+        db.query_row(sql, [], |row| row.get::<_, i64>(0))
+            .unwrap_err()
+            .to_string()
+    }
+
+    #[test]
+    fn typed_arguments_accept_integral_affinity_and_name_the_argument() {
+        let db = database();
+        // Integral text and real values follow SQLite INTEGER affinity.
+        let count: i64 = db
+            .query_row(
+                "SELECT n FROM timeless_log_count('logs', NULL, NULL, '-10', -1.0)",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 0);
+        let metric_rows: i64 = db
+            .query_row(
+                "SELECT count(*) FROM timeless_aggregate('metrics', 'cpu', NULL, '-10', '20', 'sum')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(metric_rows, 0);
+        let trace_buckets: i64 = db
+            .query_row(
+                "SELECT count(*) FROM timeless_trace_buckets('traces', NULL, '0', '10', '1', '5')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(trace_buckets, 0);
+
+        let error = query_error(
+            &db,
+            "SELECT n FROM timeless_log_count('logs', NULL, NULL, 'soon')",
+        );
+        assert!(
+            error.contains("timeless_log_count")
+                && error.contains("start")
+                && error.contains("must be an INTEGER"),
+            "{error}"
+        );
+        let error = query_error(
+            &db,
+            "SELECT count(*) FROM timeless_aggregate('metrics', 'cpu', NULL, '1.5', 20, 'sum')",
+        );
+        assert!(
+            error.contains("timeless_aggregate")
+                && error.contains("start")
+                && error.contains("must be an INTEGER"),
+            "{error}"
+        );
+        let error = query_error(
+            &db,
+            "SELECT count(*) FROM timeless_trace_buckets('traces', NULL, 0, 10, 1, 'many')",
+        );
+        assert!(
+            error.contains("timeless_trace_buckets")
+                && error.contains("max_work_entries")
+                && error.contains("must be an INTEGER"),
+            "{error}"
+        );
+        let error = query_error(&db, "SELECT value FROM timeless_log_values('logs', 1.5)");
+        assert!(
+            error.contains("timeless_log_values")
+                && error.contains("key")
+                && error.contains("must be TEXT or INTEGER"),
+            "{error}"
+        );
+        let error = query_error(
+            &db,
+            "SELECT value FROM timeless_label_values('metrics', NULL, x'00')",
+        );
+        assert!(
+            error.contains("timeless_label_values")
+                && error.contains("key")
+                && error.contains("must be TEXT or INTEGER"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn quoted_and_dotted_table_specs_resolve_in_every_tvf() {
+        let db = database();
+        for spec in [
+            r#""logs.v1""#,
+            r#"main."logs.v1""#,
+            r#""main"."logs.v1""#,
+            "logs.v1",
+        ] {
+            let sql = format!("SELECT n FROM timeless_log_count('{spec}')");
+            let count: i64 = db.query_row(&sql, [], |row| row.get(0)).unwrap();
+            assert_eq!(count, 0, "{spec}");
+        }
+        let module: String = db
+            .query_row(
+                r#"SELECT value FROM timeless_stats('main."logs.v1"') WHERE key = 'module'"#,
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(module, "timeless_logs");
+        for sql in [
+            r#"SELECT count(*) FROM timeless_log_values('main."logs.v1"', 'host')"#,
+            r#"SELECT count(*) FROM timeless_log_buckets('main."logs.v1"', 'level', NULL, 0, 1, 1)"#,
+            r#"SELECT count(*) FROM timeless_series('main."metrics.v1"')"#,
+            r#"SELECT count(*) FROM timeless_label_names('main."metrics.v1"')"#,
+            r#"SELECT count(*) FROM timeless_label_values('main."metrics.v1"', NULL, 'host')"#,
+            r#"SELECT count(*) FROM timeless_aggregate('main."metrics.v1"', 'cpu', NULL, 0, 1, 'sum')"#,
+            r#"SELECT count(*) FROM timeless_trace_services('main."traces.v1"')"#,
+            r#"SELECT count(*) FROM timeless_trace_buckets('main."traces.v1"', NULL, 0, 1, 1)"#,
+        ] {
+            let _rows: i64 = db.query_row(sql, [], |row| row.get(0)).unwrap();
+        }
     }
 }

@@ -628,7 +628,7 @@ impl MetricsTab {
         self.shared
             .write_gate
             .acquire(self.connection, &self.table_name)
-            .map_err(module_err)?;
+            .map_err(shared::busy_err)?;
         self.gate_held = true;
         Ok(())
     }
