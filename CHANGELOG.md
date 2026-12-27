@@ -14,6 +14,26 @@ See the [compatibility statement](docs/COMPATIBILITY.md) and
 
 ## [Unreleased]
 
+### Fixed
+
+- Trace row inserts store an all-zero `parent_span_id` as NULL (a root span),
+  matching the batch path and the documented schema (#291).
+- Logs and traces unknown-command errors list `prune-after:<ts>` (#293).
+- Logs, traces, and metrics writer-gate timeouts return SQLITE_BUSY instead of
+  SQLITE_ERROR (#292).
+- Query TVFs apply SQLite VALUE affinity to integer/text arguments and name the
+  function and argument in errors; quoted and dotted table specs such as
+  `schema."dotted.name"` resolve like `timeless_upgrade`; catalog resolution
+  reads the table's declaration once per call (#297, #298, #299).
+- Trace SQL reference: `timeless_trace_operations` requires `service`,
+  `timeless_trace_services` omits the empty service, and `dur_sum` saturates at
+  `i64::MAX` (#295).
+- Traces server: Jaeger trace-by-id echoes the stored lowercase trace ID;
+  surviving reader-busy errors return 503 with `Retry-After`; and
+  `TIMELESS_TRACES_QUERY_DEADLINE_MS` / `TIMELESS_TRACES_MAX_RESPONSE_BYTES`
+  configure the read limits (#306, #307, #308).
+- Metrics server: removed dead reader-gate retry handling (#153).
+
 ## [0.15.0] — 2026-12-06
 
 Both workspaces move to the 0.15 compatibility line with matching handshake

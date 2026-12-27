@@ -126,8 +126,8 @@ The following table is machine-checked against the Rust registration source.
 | `timeless_series` | eponymous TVF | telemetry | Durable metric-series catalog and ranges. |
 | `timeless_stats` | eponymous TVF | telemetry | Extension, storage, maintenance, and query counters. |
 | `timeless_trace_buckets` | eponymous TVF | telemetry | Exact span/error/duration bucket statistics. |
-| `timeless_trace_operations` | eponymous TVF | telemetry | Distinct trace operation names, optionally by service. |
-| `timeless_trace_services` | eponymous TVF | telemetry | Distinct trace service names. |
+| `timeless_trace_operations` | eponymous TVF | telemetry | Distinct trace operation names for a required service. |
+| `timeless_trace_services` | eponymous TVF | telemetry | Distinct non-empty trace service names. |
 | `timeless_window` | eponymous TVF | telemetry | Per-series metric window reductions on a grid. |
 | `timeless_window_batches` | eponymous TVF | telemetry | Per-series window results in `TWB1` frames. |
 | `timeless_spike` | compatibility/reference vtab | telemetry loadable artifact only | Compiling virtual-table reference; not installed by `register_telemetry` and not a production telemetry surface. |
@@ -737,8 +737,12 @@ advertised in `timeless_capabilities().query_surfaces`.
 | `timeless_log_buckets` | `bucket_ts, group_key, n` | `tbl` R, `group_by` R, `filter` O, `start` R, `stop` R, `step` R, `max_work_entries` O. |
 | `timeless_log_query_stats` | eighteen INTEGER report columns | `tbl` R. Reports the last scan of `tbl` on the same connection; reading consumes the report. A scan stopped early (by `LIMIT`, or by an error elsewhere in its statement, such as a failing expression over its rows) reports the work it did; a scan that itself fails, and any later `timeless_log_count`, `timeless_log_values`, or `timeless_log_buckets` call on the table, leaves no report. |
 | `timeless_trace_services` | `value` | `tbl` R. |
-| `timeless_trace_operations` | `value` | `tbl` R, `service` O. |
+| `timeless_trace_operations` | `value` | `tbl` R, `service` R. |
 | `timeless_trace_buckets` | `bucket_ts, service, spans, errors, dur_sum, dur_min, dur_max, dur_p50, dur_p95, dur_p99` | `tbl` R, `service_filter` O, `start` R, `stop` R, `step` R, `max_work_entries` O. |
+
+`timeless_trace_operations` requires its `service` argument (pass `''` for
+spans with an empty service). `timeless_trace_services` omits the empty service
+name.
 
 ### Public storage accounting
 
@@ -860,7 +864,8 @@ most 1,000,000 `(bucket_ts, service)` groups are returned: a sparse range is
 fine however many buckets its grid has, and a query that would produce more
 groups fails. `start > stop` returns no rows.
 Its `service_filter` NULL (or omitted) covers every service; `''` selects
-spans whose service is empty, as `service = ''` does on the table.
+spans whose service is empty, as `service = ''` does on the table. `dur_sum`
+saturates at `i64::MAX` when a bucket's durations overflow.
 
 ## Packed query-result formats
 
