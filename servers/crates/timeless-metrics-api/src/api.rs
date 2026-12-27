@@ -944,11 +944,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn writer_gate_exhaustion_is_a_retryable_service_response() {
+    async fn sqlite_busy_is_a_retryable_service_response() {
         let response = read_error(
-            "collect metric discovery: table metric_samples read is blocked by another \
-             connection's active write transaction — retry, as for SQLITE_BUSY"
-                .into(),
+            "collect metric discovery: database is busy while reading metric_samples".into(),
         );
         assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(response.headers().get(header::RETRY_AFTER).unwrap(), "1");

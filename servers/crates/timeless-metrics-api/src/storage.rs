@@ -2727,11 +2727,10 @@ fn file_size(path: &Path) -> u64 {
 
 /// A write refused as busy is tried again this many times before its error
 /// is reported. The refusal comes before the statement has changed anything
-/// (the extension's writer gate is taken as the transaction begins, after
-/// waiting five seconds for readers to finish), and its message says to
-/// retry, as SQLite's own busy does. Without this, one read that ran for
-/// five seconds failed whichever ingest batch, flush, or maintenance step
-/// was waiting behind it (#140).
+/// (the extension's writer gate is taken as the transaction begins and may
+/// wait five seconds for another writer), and its message says to retry, as
+/// SQLite's own busy does. Without this, one writer holding the gate failed
+/// whichever ingest batch, flush, or maintenance step waited behind it (#140).
 const WRITE_BUSY_RETRIES: u32 = 5;
 
 fn is_retryable_write(error: &str) -> bool {
@@ -2760,9 +2759,10 @@ fn retry_busy_write<T>(
     }
 }
 
-/// Run a read, starting it again while a writer refuses it, for up to five
-/// seconds. `retried` is told, for each refused attempt, how long that
-/// attempt and the pause after it took.
+/// Run a read, starting it again while SQLite reports the database busy, for
+/// up to five seconds. `retried` is told, for each refused attempt, how long
+/// that attempt and the pause after it took. Metrics reads take no writer-gate
+/// permit, so gate refusals cannot reach this loop.
 fn retry_read<T>(
     mut operation: impl FnMut() -> Result<T, String>,
     mut retried: impl FnMut(u64),
@@ -2782,10 +2782,7 @@ fn retry_read<T>(
 }
 
 pub(crate) fn is_retryable_read(error: &str) -> bool {
-    error.contains("active write transaction")
-        || error.contains("pending writer transaction")
-        || error.contains("database is locked")
-        || error.contains("database is busy")
+    error.contains("database is locked") || error.contains("database is busy")
 }
 
 fn profile_lock<T>(mutex: &StdMutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -2829,7 +2826,7 @@ mod tests {
     }
 
     #[test]
-    fn pending_writer_conflicts_are_retried() {
+    fn sqlite_busy_reads_are_retried() {
         let attempts = Cell::new(0_u64);
         let retries = Cell::new(0_u64);
         let waited = Cell::new(0_u64);
@@ -2837,7 +2834,7 @@ mod tests {
             || {
                 attempts.set(attempts.get() + 1);
                 if attempts.get() == 1 {
-                    Err("metrics read is blocked by a pending writer transaction".into())
+                    Err("database is locked".into())
                 } else {
                     Ok(42)
                 }
@@ -2856,6 +2853,13 @@ mod tests {
             "a refused attempt and its pause are reported: {} ns",
             waited.get()
         );
+        // Reader-gate refusals are impossible for metrics tables (#153).
+        assert!(!is_retryable_read(
+            "metrics read is blocked by a pending writer transaction"
+        ));
+        assert!(!is_retryable_read(
+            "metrics read is blocked by another connection's active write transaction"
+        ));
     }
 
     #[test]
