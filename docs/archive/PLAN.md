@@ -987,8 +987,8 @@ Gated on: Session 5 (shares the entire block-store skeleton).
 3–4 weekend-days solo for the polished metrics hero POC (Sessions 1–4);
 minimal insert-query-compress demo after Sessions 1–3. Phase 2 adds ~2.5–3
 days: logs (1.5–2, it builds the shared block skeleton) then traces (~1,
-mostly reuse). Working sessions with Claude Code should compress calendar
-time meaningfully — extraction and vtab boilerplate parallelize well.
+mostly reuse). Parallel working sessions should compress calendar time
+meaningfully — extraction and vtab boilerplate parallelize well.
 
 ## Open questions (decide during, not before)
 
