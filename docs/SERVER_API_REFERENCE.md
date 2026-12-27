@@ -611,6 +611,8 @@ integers and an invalid value stops startup with status 2.
 | `TIMELESS_TRACES_RETENTION_SECS` | traces | absent/inherit | If absent, preserve the vtab's stored retention (a fresh table has none); positive sets and enforces it; `0` explicitly disables it. |
 | `TIMELESS_TRACES_FLUSH_INTERVAL_SECS` | traces | `1` | Ordered public extension flush cadence. |
 | `TIMELESS_TRACES_OPTIMIZE_INTERVAL_SECS` | traces | `30` | Bounded public optimize cadence. |
+| `TIMELESS_TRACES_QUERY_DEADLINE_MS` | traces | `30000` | Hard deadline for trace queries and discovery in milliseconds; positive. |
+| `TIMELESS_TRACES_MAX_RESPONSE_BYTES` | traces | `268435456` | Serialized response body cap in bytes; positive. |
 | `TIMELESS_TRACES_OTEL_TRACES_ENDPOINT` | traces | unset | Full OTLP/HTTP traces endpoint. Unset disables export with no exporter, queue, or span cost. Enabled, the traces server emits one `timeless.traces.optimize` span per scheduled optimize/retention sweep with the backlog it saw, the budget it chose, the extension's before/after block, entry, byte, and elapsed-time deltas, and an event only when the pass takes at least 50 ms. Nothing per request, entry, span, block, or ingest is traced; a traces server may export into its own OTLP ingest without recursing. |
 | `TIMELESS_TRACES_OTEL_TRACES_HEADERS`, `..._HEADERS_FILE`, `..._CA_CERT`, `..._SAMPLE_RATIO`, `..._QUEUE_SPANS`, `..._BATCH_SPANS`, `..._EXPORT_DELAY_MS`, `..._EXPORT_TIMEOUT_MS`, `..._REQUEST_SAMPLE_RATIO`, `..._REQUEST_SLOW_MS` | traces | as for metrics | Same meanings, defaults, bounds, and secret handling as the `TIMELESS_METRICS_OTEL_TRACES_*` settings above. |
 
@@ -890,7 +892,7 @@ silently migrated to native contract v1:
 | Compatibility boundary | Error contract |
 |---|---|
 | Prometheus and MetricsQL query/discovery routes | `{"status":"error","errorType":"...","error":"..."}`; parse is 400/`bad_data`, execution or limit is 422/`execution`, timeout is 504/`timeout`, and retryable storage contention is 503/`unavailable` plus `Retry-After`. |
-| Jaeger query/discovery routes | Existing Jaeger handler bodies, including bare client diagnostics and `{"status":"error","error":"internal"}` for internal faults. |
+| Jaeger query/discovery routes | Existing Jaeger handler bodies, including bare client diagnostics and `{"status":"error","error":"internal"}` for internal faults; retryable storage contention is 503 with `Retry-After`. |
 | OTLP trace ingest | OTLP export response on success (JSON `{}` or empty protobuf), matching request encoding; failures use `google.rpc.Status`. |
 | VictoriaMetrics/VictoriaLogs-compatible ingest and Prometheus text `/metrics` | Existing ingestion error bodies and text exposition behavior. |
 | Liveness/readiness/health probe state | Existing probe `status` bodies; internal health-stat collection faults use native `stats_execution`. |

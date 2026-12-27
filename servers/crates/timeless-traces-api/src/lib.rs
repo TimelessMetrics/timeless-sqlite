@@ -148,6 +148,7 @@ impl Config {
             return Err("maintenance intervals must be positive".into());
         }
         self.otel_traces.validate()?;
+        self.query_limits.validate()?;
         self.auth.preflight()?;
         Ok(())
     }

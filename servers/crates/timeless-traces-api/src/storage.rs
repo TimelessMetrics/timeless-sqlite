@@ -2158,7 +2158,7 @@ fn retry_read<T>(
     }
 }
 
-fn is_retryable_read(error: &str) -> bool {
+pub(crate) fn is_retryable_read(error: &str) -> bool {
     error.contains("active write transaction")
         || error.contains("pending writer transaction")
         || error.contains("database is locked")

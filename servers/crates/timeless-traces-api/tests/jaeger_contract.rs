@@ -176,6 +176,13 @@ async fn session_zero_fixture_has_semantically_exact_jaeger_routes() {
     assert_eq!(stats.extension_discovery_payload_bytes_read, 0);
     assert_eq!(stats.extension_discovery_decoded_spans, 0);
     assert!(stats.extension_query_payload_bytes_read > 0);
+    let uppercase = get_json(
+        &app,
+        &format!("/select/jaeger/api/traces/{}", TRACE_ID.to_ascii_uppercase()),
+    )
+    .await;
+    assert_eq!(uppercase.0, StatusCode::OK, "{}", uppercase.1);
+    assert_eq!(uppercase.1["data"][0]["traceID"], TRACE_ID);
     storage.shutdown().await.unwrap();
 }
 

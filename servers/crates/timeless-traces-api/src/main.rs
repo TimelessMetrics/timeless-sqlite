@@ -98,6 +98,25 @@ async fn main() -> ExitCode {
         Ok(value) => value,
         Err(error) => return usage_error(error),
     };
+    let query_limits = TracesQueryLimits {
+        deadline: match duration_millis_from_env(
+            "TIMELESS_TRACES_QUERY_DEADLINE_MS",
+            defaults.query_limits.deadline,
+        ) {
+            Ok(value) => value,
+            Err(error) => return usage_error(error),
+        },
+        max_response_bytes: match positive_usize_from_env(
+            "TIMELESS_TRACES_MAX_RESPONSE_BYTES",
+            defaults.query_limits.max_response_bytes,
+        ) {
+            Ok(value) => value,
+            Err(error) => return usage_error(error),
+        },
+    };
+    if let Err(error) = query_limits.validate() {
+        return usage_error(error);
+    }
 
     let config = Config {
         extension_path: PathBuf::from(extension_path),
@@ -117,7 +136,7 @@ async fn main() -> ExitCode {
             Ok(value) => value,
             Err(error) => return usage_error(error),
         },
-        query_limits: TracesQueryLimits::default(),
+        query_limits,
         auth,
     };
     match run(config).await {
@@ -140,6 +159,10 @@ fn positive_usize_from_env(name: &str, default: usize) -> Result<usize, String> 
         Err(std::env::VarError::NotPresent) => return Ok(default),
         Err(error) => return Err(format!("read {name}: {error}")),
     };
+    parse_positive_usize(name, &value)
+}
+
+fn parse_positive_usize(name: &str, value: &str) -> Result<usize, String> {
     let parsed = value
         .parse::<usize>()
         .map_err(|error| format!("invalid {name}={value:?}: {error}"))?;
@@ -147,6 +170,25 @@ fn positive_usize_from_env(name: &str, default: usize) -> Result<usize, String> 
         return Err(format!("{name} must be positive"));
     }
     Ok(parsed)
+}
+
+fn duration_millis_from_env(name: &str, default: Duration) -> Result<Duration, String> {
+    let value = match std::env::var(name) {
+        Ok(value) => value,
+        Err(std::env::VarError::NotPresent) => return Ok(default),
+        Err(error) => return Err(format!("read {name}: {error}")),
+    };
+    parse_duration_millis(name, &value)
+}
+
+fn parse_duration_millis(name: &str, value: &str) -> Result<Duration, String> {
+    let millis = value
+        .parse::<u64>()
+        .map_err(|error| format!("invalid {name}={value:?}: {error}"))?;
+    if millis == 0 {
+        return Err(format!("{name} must be positive"));
+    }
+    Ok(Duration::from_millis(millis))
 }
 
 fn duration_from_env(name: &str, default: Duration) -> Result<Duration, String> {
@@ -189,6 +231,25 @@ mod tests {
             duration_from_env_value("FLUSH", "0").unwrap_err(),
             "FLUSH must be positive"
         );
+    }
+
+    #[test]
+    fn query_limit_overrides_require_positive_integers() {
+        assert_eq!(parse_positive_usize("BYTES", "1024").unwrap(), 1024);
+        assert_eq!(
+            parse_positive_usize("BYTES", "0").unwrap_err(),
+            "BYTES must be positive"
+        );
+        assert!(parse_positive_usize("BYTES", "x").is_err());
+        assert_eq!(
+            parse_duration_millis("DEADLINE_MS", "250").unwrap(),
+            Duration::from_millis(250)
+        );
+        assert_eq!(
+            parse_duration_millis("DEADLINE_MS", "0").unwrap_err(),
+            "DEADLINE_MS must be positive"
+        );
+        assert!(parse_duration_millis("DEADLINE_MS", "x").is_err());
     }
 
     fn optional_duration_from_env_value(

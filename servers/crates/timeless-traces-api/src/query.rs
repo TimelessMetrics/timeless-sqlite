@@ -316,6 +316,9 @@ pub(crate) fn execute(
             cancelled,
         ),
         ReadRequest::Trace { trace_id } => {
+            // Stored ids are lowercase hex; canonicalize the requested id so
+            // the lookup and the echoed traceID match search results (#306).
+            let trace_id = trace_id.to_ascii_lowercase();
             let spans = query_spans(
                 conn,
                 "SELECT trace_id,span_id,parent_span_id,name,service,kind,status,start_ts,\

@@ -790,6 +790,31 @@ fn native_query_error(error: String) -> Response {
 }
 
 fn read_server_error(protocol: ReadProtocol, error: String) -> Response {
+    if crate::storage::is_retryable_read(&error) {
+        eprintln!("timeless-traces-api: transient read conflict: {error}");
+        return match protocol {
+            ReadProtocol::Jaeger => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                [(header::RETRY_AFTER, "1")],
+                Json(json!({
+                    "status": "error",
+                    "error": "storage is temporarily busy; retry request"
+                })),
+            )
+                .into_response(),
+            ReadProtocol::Native => {
+                let mut response = native_error(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "temporarily_unavailable",
+                    "storage_busy",
+                );
+                response
+                    .headers_mut()
+                    .insert(header::RETRY_AFTER, "1".parse().unwrap());
+                response
+            }
+        };
+    }
     match protocol {
         ReadProtocol::Jaeger => {
             compatibility_server_error(StatusCode::INTERNAL_SERVER_ERROR, error)
@@ -913,6 +938,17 @@ mod tests {
             response_json(internal).await,
             json!({"error": "internal", "reason": "query_execution"})
         );
+
+        let busy = read_server_error(
+            ReadProtocol::Native,
+            "traces read is blocked by another connection's active write transaction".into(),
+        );
+        assert_eq!(busy.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(busy.headers().get(header::RETRY_AFTER).unwrap(), "1");
+        assert_eq!(
+            response_json(busy).await,
+            json!({"error": "temporarily_unavailable", "reason": "storage_busy"})
+        );
     }
 
     #[tokio::test]
@@ -932,6 +968,20 @@ mod tests {
         assert_eq!(
             response_json(internal).await,
             json!({"status": "error", "error": "internal"})
+        );
+
+        let busy = read_server_error(
+            ReadProtocol::Jaeger,
+            "database is busy while reading trace".into(),
+        );
+        assert_eq!(busy.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(busy.headers().get(header::RETRY_AFTER).unwrap(), "1");
+        assert_eq!(
+            response_json(busy).await,
+            json!({
+                "status": "error",
+                "error": "storage is temporarily busy; retry request"
+            })
         );
     }
 }

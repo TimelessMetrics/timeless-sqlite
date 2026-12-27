@@ -43,6 +43,8 @@ The default listener is loopback-only at `127.0.0.1:19449`. Configuration:
 | `TIMELESS_TRACES_RETENTION_SECS` | absent/inherit | preserve the stored vtab policy; positive overrides it; `0` disables it |
 | `TIMELESS_TRACES_FLUSH_INTERVAL_SECS` | `1` | ordered extension flush interval |
 | `TIMELESS_TRACES_OPTIMIZE_INTERVAL_SECS` | `30` | ordered, byte-budgeted extension optimize interval |
+| `TIMELESS_TRACES_QUERY_DEADLINE_MS` | `30000` | hard trace query/discovery deadline in milliseconds |
+| `TIMELESS_TRACES_MAX_RESPONSE_BYTES` | `268435456` | serialized response body cap in bytes |
 | `TIMELESS_TRACES_OTEL_TRACES_ENDPOINT` | unset | one `timeless.traces.optimize` span per optimize sweep to this OTLP/HTTP endpoint; unset disables export entirely |
 | `TIMELESS_TRACES_OTEL_TRACES_{HEADERS,HEADERS_FILE,CA_CERT,SAMPLE_RATIO,QUEUE_SPANS,BATCH_SPANS,EXPORT_DELAY_MS,EXPORT_TIMEOUT_MS}` | as metrics | identical meaning, defaults, bounds, and secret handling to the metrics server's settings |
 
